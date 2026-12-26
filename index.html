@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ocean World</title>
+<meta name="description" content="A touch game about sea animals for children of about three. The child drags a bubble on a fishing line through a living 3D coral sea, waits while a friend taps on it, and swipes up when the friend has gone inside. There is no hook. Seven friends can be caught: clownfish, blue tang, parrotfish, butterflyfish, seahorse, sea snail and lobster. They ride home in the bubble to the child's own aquarium, stay there after the app is closed, and get hungry: the child looks at the thought cloud and drags seaweed, shrimp or a clam into the water. Dolphin, sea turtle and whale say hello. The child also follows clues, guesses shadows and remembers two friends. Names are spoken in English, Korean and Chinese; everything else is in English.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1b87b0">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./js/vendor/three.js","three/addons/postprocessing/EffectComposer.js":"./js/vendor/post.js","three/addons/postprocessing/RenderPass.js":"./js/vendor/post.js","three/addons/postprocessing/UnrealBloomPass.js":"./js/vendor/post.js","three/addons/postprocessing/OutputPass.js":"./js/vendor/post.js","three/addons/postprocessing/ShaderPass.js":"./js/vendor/post.js"}}</script>
+<link rel="manifest" href="manifest.json">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ocean World">
+<meta property="og:title" content="Ocean World">
+<meta property="og:description" content="태블릿에서 손으로 만지며 노는 바다 놀이. 방울로 바다 친구를 만나고, 내 수족관에 데려와 먹이를 줘요.">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://batlabresearch.github.io/ocean/share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="산호와 해초 사이로 물고기들이 헤엄치는 바닷속">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="layer"></div>
+<div id="met" aria-hidden="true"></div>
+<div id="say" aria-live="polite"><p></p><div class="names" hidden><b class="en" lang="en"></b><b class="ko" lang="ko"></b><b class="zh" lang="zh-CN"></b></div></div>
+<div id="facts"></div>
+<div id="pull" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 8 88 50H66V92H34V50H12Z" fill="#ffc62e" stroke="#fff" stroke-width="8" stroke-linejoin="round"/></svg></div>
+<div id="tap" aria-hidden="true"><i></i></div>
+<button type="button" id="help" class="round" aria-label="How to play" hidden>?</button>
+<button type="button" id="jar" aria-label="My aquarium" hidden><svg viewBox="0 0 120 100" aria-hidden="true"><rect x="6" y="10" width="108" height="80" rx="16" fill="#fff3df"/><rect x="14" y="18" width="92" height="64" rx="9" fill="#2fa9cf"/><path d="M14 27Q25 20 37 27T60 27T83 27T106 27V27A9 9 0 0 0 97 18H23A9 9 0 0 0 14 27Z" fill="#c9f4fb"/><path d="M14 70Q38 62 60 69T106 67V73A9 9 0 0 1 97 82H23A9 9 0 0 1 14 73Z" fill="#f2d79a"/><path d="M92 69C86 58 98 52 91 40M84 69C80 61 87 57 83 49" fill="none" stroke="#5cc25a" stroke-width="5" stroke-linecap="round"/><path d="M27 48C36 36 56 36 65 47L76 38V58L65 50C56 61 36 60 27 48Z" fill="#f2560e"/><path d="M45 39.500Q50 49 45 58" fill="none" stroke="#fff" stroke-width="6"/><circle cx="36" cy="46" r="3.200" fill="#0d3442"/></svg><b></b></button>
+<button type="button" id="sea" aria-label="Go fishing" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0V24" stroke="#fff6dc" stroke-width="4"/><circle cx="50" cy="26" r="7" fill="none" stroke="#ffc62e" stroke-width="5"/><circle cx="50" cy="62" r="33" fill="#7fdcf5" stroke="#eafcff" stroke-width="5"/><path d="M31 63C39 52 55 52 62 62L71 54V72L62 64C55 74 39 74 31 63Z" fill="#1552ea"/><path d="M62 62 71 54V72Z" fill="#ffc400"/><circle cx="39" cy="61" r="2.800" fill="#fff"/><path d="M29 52A24 24 0 0 1 43 39" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg></button>
+<div id="veil" hidden></div>
+<div id="start"><h1>Ocean World</h1><button type="button" id="play" aria-label="Start"><svg viewBox="0 0 100 100"><path d="M34 20Q34 12 42 16L82 44Q89 50 82 56L42 84Q34 88 34 80Z" fill="#0d3442"/></svg></button><div class="load"><i></i></div><p lang="ko"></p></div>
+<script type="module" src="js/main.js"></script>
+<script type="module" src="js/offline.js"></script>
+</body>
+</html>
