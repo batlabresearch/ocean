@@ -13,6 +13,7 @@ import { buildVisitors } from './visitors.js';
 import { buildHomes, effects } from './homes.js';
 import { crew, buildLife } from './life.js';
 import { oceanSound, wake, sfx } from './sound.js';
+import { useLang } from './lang.js';
 import { loadVoice, hush } from './voice.js';
 import { hub, inside, me, toMarket, marketButton } from './hub.js';
 import { makeFishing } from './fishing.js';
@@ -25,7 +26,7 @@ const $ = (s) => document.querySelector(s), calm = matchMedia('(prefers-reduced-
 const step = async (pct) => { bar.style.width = pct + '%'; await new Promise((r) => setTimeout(r, 20)); };
 /** 집은 모두 반쯤 피어난 모습으로 둔다 */
 const LIVELY = { status: 'working', progress: 0.72 };
-marketButton(() => { wake(); sfx.tap?.(); hush(); }); if (hub && !me) toMarket();
+marketButton(() => { wake(); sfx.tap?.(); hush(); }); if (hub && !me) toMarket(); useLang('ocean', me?.k ?? (hub ? undefined : ''));
 try {
   const fonts = Promise.race([Promise.all([document.fonts.load('700 30px Quicksand'), document.fonts.load('400 30px Jua', FRIENDS.map((f) => f.ko).join('')), document.fonts.load('400 30px "ZCOOL KuaiLe"', FRIENDS.map((f) => f.zh).join(''))]).catch(() => {}), new Promise((r) => setTimeout(r, 9000))]);
   const voice = loadVoice(), cv = $('#c'), r = new THREE.WebGLRenderer({ canvas: cv, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.9;

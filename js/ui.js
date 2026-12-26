@@ -1,4 +1,5 @@
 // 바다 위에 놓이는 화면 요소: 찾을 친구, 고르기, 당기기 표시, 이야기 두 줄.
+import { tr } from './lang.js';
 import * as THREE from 'three';
 const $ = (s) => document.querySelector(s), layer = $('#layer'), v = new THREE.Vector3();
 export const el = (h, fn) => { const t = document.createElement('template'); t.innerHTML = h.trim(); const e = t.content.firstChild; if (fn) e.addEventListener('click', fn); return e; };
@@ -27,7 +28,7 @@ export const ui = {
   /** 쓸어 올리는 손과 화살표. r 은 화면에서 본 방울 반지름 */
   pull(p, r) { const a = $('#pull'); if (!a.dataset.ok) { a.dataset.ok = 1; a.insertAdjacentHTML('beforeend', `<div>${HAND}</div>`); } a.classList.toggle('on', !!p); if (p) a.style.setProperty('--r', `${r.toFixed(0)}px`), a.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; },
   tap(on) { $('#tap').classList.toggle('on', on); }, tapAt(p) { $('#tap').style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; },
-  facts(l) { const f = $('#facts'); f.classList.toggle('on', !!l); if (l) f.replaceChildren(...l.map((s) => { const p = document.createElement('p'); p.textContent = s; return p; })); },
+  facts(l) { const f = $('#facts'); f.classList.toggle('on', !!l); if (l) f.replaceChildren(...l.map((s) => { const p = document.createElement('p'); p.textContent = tr(s); return p; })); },
   now(i) { [...$('#facts').children].forEach((p, k) => p.classList.toggle('now', k === i)); },
   count(n) { $('#met').replaceChildren(...Array.from({ length: n }, () => document.createElement('i'))); },
   help(fn) { const b = $('#help'); b.hidden = false; b.onclick = fn; },
