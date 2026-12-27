@@ -1,5 +1,5 @@
 // Keeps the whole app on the device so it opens without internet. Written by tools/pages.py; V changes whenever a file changes.
-const V = 'ocean-helper-2cbd54a3c7';
+const V = 'ocean-helper-72d3981c20';
 const FILES = ["./", "fonts/en.ttf", "fonts/fonts.css", "fonts/ko.ttf", "fonts/say-ko.woff", "fonts/say-zh.woff", "fonts/zh.ttf", "icon-192.png", "icon-512.png", "index.html", "js/animals.js", "js/bubble.js", "js/config.js", "js/data.js", "js/fishing.js", "js/food.js", "js/geom.js", "js/guide.js", "js/homes.js", "js/hub.js", "js/lang.js", "js/life.js", "js/main.js", "js/offline.js", "js/pet.js", "js/pics.js", "js/rig.js", "js/schools.js", "js/seabed.js", "js/sound.js", "js/store.js", "js/tank.js", "js/ui.js", "js/vendor/post.js", "js/vendor/three.js", "js/visitors.js", "js/voice.js", "js/water.js", "js/weeds.js", "js/words.js", "manifest.json", "style.css", "voice/all.mp3", "voice/index.json"];
 // A Korean or Chinese guide is a big file: it is kept from the first time somebody uses it, and fetched again with a new version only where it was kept.
 const TALK = /\/voice\/(ko|zh)(-more)?\.(json|mp3)$/;
