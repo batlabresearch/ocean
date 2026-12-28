@@ -4,6 +4,14 @@ export const hub = /^https?:$/.test(location.protocol) && !/claude/.test(locatio
 const MARKET = '../YENA/', read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 /** 마켓 화면이 이 앱을 그 안에서 열었는지 */
 export const inside = hub && (() => { try { return parent !== window && parent.location.origin === location.origin; } catch { return false; } })();
+/** The device that plays every sound. iPhone and iPad let only a touch start it, and the touch on a card of the market belongs to the market: so inside the market its device is used, which that touch has already started. */
+export function speaker() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* only newer iPhones have it: heard even when the switch at the side is on silent */ }
+  try { const c = inside && parent.helperSound?.(); if (c) return c; } catch { /* a market without one */ }
+  return new (window.AudioContext || window.webkitAudioContext)();
+}
+/** A call or a locked screen stops the sound on an iPhone: every touch that finds it stopped starts it again. ctx(): the device, or nothing yet. */
+export function keepSound(ctx, wake) { for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => { const c = ctx(); if (c && c.state !== 'running') wake(); }, { capture: true, passive: true }); }
 const saved = hub ? read('ocean-helper-players') : null, list = (Array.isArray(saved?.list) ? saved.list : []).filter((p) => typeof p?.k === 'string');
 /** 지금 노는 아이 { k, name, face } */
 export const me = list.find((p) => p.k === saved.last) ?? list[0] ?? null;

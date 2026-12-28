@@ -1,10 +1,12 @@
 // 바닷속 소리: 모두 코드로 만든 부드럽고 작은 소리. 동물이 실제로 움직인 순간에 울리고, 화면 속 위치에 따라 좌우와 크기가 달라진다.
 import * as THREE from 'three';
 import { hear } from './life.js';
+import { speaker, keepSound } from './hub.js';
 let ac = null, unlock = () => {}, duckTo = () => {}, hush = null;
 /** 말소리가 쓰는 소리 장치 */
 export const ctx = () => ac;
 export const wake = () => unlock();
+keepSound(ctx, wake);
 /** 말하는 동안 바다 소리를 낮춤 */
 export const duck = (on) => duckTo(on ? 0.35 : 1);
 /** 낚시에서 바로 부르는 소리: sfx.nib() 등 */
@@ -56,7 +58,7 @@ export function oceanSound(cam) {
   hear.f = (kind, a, g = 1) => { if (VOICE[kind]) play(kind, a.p, g); };
   // 화면을 처음 누를 때 켠다. 말소리(voice.js)도 같은 장치를 쓰되, 물속 소리와 달리 높은 소리를 깎지 않는다
   unlock = () => {
-    if (!ac) { ac = ctx = new AudioContext(); out = new GainNode(ctx, { gain: 0 }); hush = new GainNode(ctx, { gain: 1 });
+    if (!ac) { ac = ctx = speaker(); out = new GainNode(ctx, { gain: 0 }); hush = new GainNode(ctx, { gain: 1 });
       out.connect(hush).connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 3000, Q: 0.4 })).connect(new DynamicsCompressorNode(ctx, { threshold: -16, ratio: 3 })).connect(ctx.destination); const s = new AudioBufferSourceNode(ctx, { buffer: buf(sea()), loop: true }); s.connect(new GainNode(ctx, { gain: LOUD.sea })).connect(out); s.start(); out.gain.setTargetAtTime(1.6, ctx.currentTime, 0.6); }
     on = true; if (ctx.state !== 'running') ctx.resume().catch(() => {});
   };
