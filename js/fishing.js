@@ -8,6 +8,7 @@ import { say, quiet } from './voice.js';
 import { guide } from './guide.js';
 import { ui } from './ui.js';
 import { store } from './store.js';
+import { bedtime, tired } from './day.js';
 import { BY, SMALL, TX, pick, shuffle } from './data.js';
 const { sin, cos, PI, min, max, abs, exp, hypot, atan2, random } = Math, V3 = THREE.Vector3, cl = (x, a, b) => min(b, max(a, x)), rnd = (a, b) => a + random() * (b - a), wrap = (x) => atan2(sin(x), cos(x));
 const ease = (k) => k * k * (3 - 2 * k), R0 = 0.95, P = new V3(), Q = new V3(), D = new V3(), EYE = new V3();
@@ -150,9 +151,12 @@ export function makeFishing({ scene, cam, life, crew, guests, view, tank }) {
     await guide([{ say: TX.guide[0], at }, { say: TX.guide[1], at, run: (k) => { k = ease(min(1, k * 1.2)); mid(f, P); P.x += (P.x > 0 ? -1.6 : 1.6); goal.set(0, 5.6, 2.5).lerp(P, k); } }, { say: TX.guide[2], at, start: () => { const side = f.p.x < B.p.x ? 1 : -1; hit = { f, side, t: now, jab: -9, shy: 0 }; anchor.copy(goal); f.lure = lure; }, beat: () => { if (hit) hit.jab = now; B.u.wob.value = 1; sfx.nib(); } }, { say: TX.guide[3], at: () => ui.at(D.copy(B.p).add(P.set(B.r * 0.6, -B.r * 0.55, 0)), cam), start: () => { const h = hit; hit = null; y = goal.y; if (mid(f, P).distanceTo(B.p) < 3) enter(f, h.side).then(() => (y = goal.y)); else f.free(); }, run: (k) => { if (k > 0.5) { goal.y = y + 2 * ease(min(1, (k - 0.5) * 2.6)); if (!swept) { swept = true; sfx.reel(0.8); } } }, up: true }]);
     hit = null; f.lure = null; f.cool = now + 4; state = 'busy'; if (f.held) { await wait(held ? 0.3 : 1.1); await slip(f); } else f.free(); B.u.glow.value = 0; aim.copy(B.p); goal.copy(aim); lull = 0; still = 0; state = back;
   }
-  async function start() { ui.help(() => { if (state === 'idle') show(); }); ui.home(goHome, store.pets.length); if (store.pets.length) { await tank.visit(); await wait(0.4); } drop(0); await show(); for (;;) { trip++; met = new Set(); ui.count(0); if (B.r < 0.1) drop(0); await free(true); await free(); await clue(); await shadow(); await two(); await finish(); } }
+  /** 하루 놀이가 끝나면 수족관으로 돌아가 친구들과 함께 잠든다. 데려온 친구가 없으면 바다에서 */
+  async function bed() { state = 'busy'; finger = null; quiet(); ui.want(null); ui.facts(null); ui.shut(); if (store.pets.length) await tank.visit(); else await bedtime({ text: TX.bed, nap: () => {}, heads: () => [] }); await new Promise(() => {}); }
+  const rest = () => tired() && bed();
+  async function start() { ui.help(() => { if (state === 'idle') show(); }); ui.home(goHome, store.pets.length); if (store.pets.length) { await tank.visit(); await wait(0.4); } await rest(); drop(0); await show(); for (;;) { trip++; met = new Set(); ui.count(0); if (B.r < 0.1) drop(0); await free(true); await rest(); await free(); await rest(); await clue(); await rest(); await shadow(); await rest(); await two(); await rest(); await finish(); await rest(); } }
 
-  return { B, small, down, move, up, start, bye: () => tapped?.(), get state() { return state; }, get task() { return task; }, get hit() { return hit; }, get met() { return met; }, get trip() { return trip; }, free, clue, two, shadow, finish, drop,
+  return { end: (late) => { if (state === 'idle' && late >= 30) bed(); }, B, small, down, move, up, start, bye: () => tapped?.(), get state() { return state; }, get task() { return task; }, get hit() { return hit; }, get met() { return met; }, get trip() { return trip; }, free, clue, two, shadow, finish, drop,
     update(dt, t, W, H) {
       now += dt; for (let i = timers.length - 1; i >= 0; i--) { const q = timers[i]; q.fn?.(min(1, (now - q.at) / max(1e-3, q.end - q.at))); if (now >= q.end) { timers.splice(i, 1); q.r(); } }
       if (state === 'idle') idle(dt); else if (hit && state !== 'guide') biting(dt);

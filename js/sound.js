@@ -2,13 +2,18 @@
 import * as THREE from 'three';
 import { hear } from './life.js';
 import { speaker, keepSound } from './hub.js';
-let ac = null, unlock = () => {}, duckTo = () => {}, hush = null;
+import { store } from './store.js';
+let ac = null, unlock = () => {}, duckTo = () => {}, hush = null, setOut = () => {};
 /** 말소리가 쓰는 소리 장치 */
 export const ctx = () => ac;
 export const wake = () => unlock();
 keepSound(ctx, wake);
 /** 말하는 동안 바다 소리를 낮춤 */
 export const duck = (on) => duckTo(on ? 0.35 : 1);
+/** 부모 화면에서 소리를 켜고 끌 때 */
+export const soundOn = () => setOut();
+/** 화면을 새로 열기 전에: 소리 장치는 마켓의 것이라 저절로 멈추지 않는다 */
+export const stopSound = () => hush?.disconnect();
 /** 낚시에서 바로 부르는 소리: sfx.nib() 등 */
 export const sfx = {};
 /** 여기 숫자로 크기를 조절: sea 바탕 물소리, drops 멀리서 오르는 물방울, 나머지는 동물 소리 */
@@ -56,7 +61,7 @@ export function oceanSound(cam) {
   const v = new THREE.Vector3(), bank = {}, last = {}; let ctx = null, out, on = false, dropT = 2, live = 0;
   const buf = (d) => { const b = new AudioBuffer({ length: d.length, numberOfChannels: 1, sampleRate: SR }); b.copyToChannel(d, 0); return b; };
   function play(k, p, g = 1, vol = LOUD[k]) {
-    window.__fx?.push(k); if (!on || !out || live > 18) return; const now = ctx.currentTime; if (p && now - (last[k] ?? -9) < (REST[k] || 0.15)) return; last[k] = now; const l = (bank[k] ??= []); if (l.length < 4) l.push(buf(VOICE[k]())); let a = vol * g, pan = rnd(-0.7, 0.7);
+    if (!store.sound) return; window.__fx?.push(k); if (!on || !out || live > 18) return; const now = ctx.currentTime; if (p && now - (last[k] ?? -9) < (REST[k] || 0.15)) return; last[k] = now; const l = (bank[k] ??= []); if (l.length < 4) l.push(buf(VOICE[k]())); let a = vol * g, pan = rnd(-0.7, 0.7);
     if (p) { const d = p.distanceTo(cam.position); v.copy(p).project(cam); a *= Math.min(1.1, (12 / d) ** 1.2) / (1 + Math.max(0, Math.abs(v.x) - 1) * 2); pan = THREE.MathUtils.clamp(v.x * 0.7, -0.8, 0.8); } if (a < 0.003) return;
     const s = new AudioBufferSourceNode(ctx, { buffer: l[Math.floor(Math.random() * l.length)], playbackRate: rnd(0.92, 1.08) }), n = new GainNode(ctx, { gain: a }), q = new StereoPannerNode(ctx, { pan }); s.connect(n).connect(q).connect(out); live++; s.onended = () => { live--; q.disconnect(); }; s.start();
   }
@@ -64,11 +69,17 @@ export function oceanSound(cam) {
   // 화면을 처음 누를 때 켠다. 말소리(voice.js)도 같은 장치를 쓰되, 물속 소리와 달리 높은 소리를 깎지 않는다
   unlock = () => {
     if (!ac) { ac = ctx = speaker(); out = new GainNode(ctx, { gain: 0 }); hush = new GainNode(ctx, { gain: 1 });
-      out.connect(hush).connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 3000, Q: 0.4 })).connect(new DynamicsCompressorNode(ctx, { threshold: -16, ratio: 3 })).connect(ctx.destination); const s = new AudioBufferSourceNode(ctx, { buffer: buf(sea()), loop: true }); s.connect(new GainNode(ctx, { gain: LOUD.sea })).connect(out); s.start(); out.gain.setTargetAtTime(1.6, ctx.currentTime, 0.6); }
+      out.connect(hush).connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 3000, Q: 0.4 })).connect(new DynamicsCompressorNode(ctx, { threshold: -16, ratio: 3 })).connect(ctx.destination); const s = new AudioBufferSourceNode(ctx, { buffer: buf(sea()), loop: true }); s.connect(new GainNode(ctx, { gain: LOUD.sea })).connect(out); s.start(); setOut(); }
     on = true; if (ctx.state !== 'running') ctx.resume().catch(() => {});
   };
+  setOut = () => out && out.gain.setTargetAtTime(store.sound ? 1.6 : 0, ctx.currentTime, store.sound ? 0.6 : 0.08);
   duckTo = (g) => hush && hush.gain.setTargetAtTime(g, ctx.currentTime, g < 1 ? 0.05 : 0.3);
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
   for (const k in VOICE) sfx[k] = (g = 1) => play(k, null, g);
+  /** 자장가: 작은 별, 오르골 소리로 */
+  sfx.sleep = () => {
+    if (!store.sound) return; window.__fx?.push('sleep'); if (!on || !out) return; const C = [523.25, 587.33, 659.26, 698.46, 783.99, 880], n = [0, 0, 4, 4, 5, 5, 4, -1, 3, 3, 2, 2, 1, 1, 0, -1, 4, 4, 3, 3, 2, 2, 1, -1, 4, 4, 3, 3, 2, 2, 1, -1, 0, 0, 4, 4, 5, 5, 4, -1, 3, 3, 2, 2, 1, 1, 0], t0 = ctx.currentTime + 0.05;
+    n.forEach((k, i) => { if (k >= 0) for (const [m, len, v] of [[1, 1.5, 0.06], [2, 0.8, 0.013], [6.27, 0.16, 0.012]]) { const t = t0 + i * 0.46, w = new OscillatorNode(ctx, { frequency: C[k] * m }), g = new GainNode(ctx, { gain: 0 }); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0002, t + len); w.connect(g).connect(out); w.start(t); w.stop(t + len + 0.02); } });
+  };
   return { update(dt) { if (on && (dropT -= dt) < 0) { dropT = rnd(4, 9); play('bubble', null, rnd(0.5, 1), LOUD.drops); } } };
 }

@@ -13,11 +13,13 @@ const deco = Array.isArray(old.deco) ? old.deco.filter((d) => d && typeof d.k ==
 const age = () => { try { const n = me && JSON.parse(localStorage.getItem('helper-kids')).list.find((q) => q?.app?.ocean === me.k)?.age; return n >= 1 && n <= 5 ? n : 2; } catch { return 2; } };
 export const stageOf = (game) => { const n = store.stage[game]; return n >= 1 && n <= 5 ? n : age(); };
 export const store = {
+  /** limit 하루 사용 시간(분, 0 은 제한 없음), sound 바다 소리와 효과음, day 오늘 쓴 시간(day.js) */
+  limit: [0, 10, 15, 20, 30].includes(old.limit) ? old.limit : 15, sound: old.sound !== false, day: old.day && typeof old.day.date === 'string' ? { ...old.day, used: num(old.day.used) } : null,
   deco, stage: old.stage && typeof old.stage === 'object' ? { ...old.stage } : {},
   pets: read(),
   /** 한 종류는 세 마리까지 */
   room: (who) => store.pets.filter((p) => p.who === who).length < MAX,
   add(who, v = 0) { store.pets.push({ who, v, n: 0, ate: 0, fresh: true }); store.save(); },
   fed(p) { p.n++; p.ate = Date.now(); store.save(); },
-  save() { if (!KEY) return false; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, pets: store.pets, ...(store.deco ? { deco: store.deco } : {}), ...(Object.keys(store.stage).length ? { stage: store.stage } : {}) })); return true; } catch { return false; } },
+  save() { if (!KEY) return false; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, limit: store.limit, sound: store.sound, day: store.day, pets: store.pets, ...(store.deco ? { deco: store.deco } : {}), ...(Object.keys(store.stage).length ? { stage: store.stage } : {}) })); return true; } catch { return false; } },
 };

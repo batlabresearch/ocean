@@ -35,6 +35,8 @@ export const TX = {
   ask: 'What does your friend eat?',
   feed: ['Welcome to your aquarium!', 'What does your friend eat? Look at the picture.', 'Drag the food into the water!'],
   hungry: 'I am hungry!', eats: { seaweed: 'I eat seaweed.', shrimp: 'I eat tiny shrimp.', clam: 'I eat clams.' }, yum: 'Yum, yum! Thank you!', nofood: 'No, thank you.', full: 'Everyone is full and happy!',
+  // 하루 사용 시간이 다 되어 갈 때와 잠들 때
+  bed: { soon: 'The sea friends are getting sleepy. You can play one more game!', night: 'The sea friends are sleepy now. Good night!', hush: 'Hush. The sea friends are sleeping. See you tomorrow!', bye: 'See you tomorrow!' },
   name: (id) => `{${id}}!`,
   // 바다 집 설계하기. needs 는 친구가 바라는 것, wrong 은 왜 못마땅한지
   house: {

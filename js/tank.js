@@ -17,6 +17,7 @@ import { useThings, makeThing, DECO, LOOK } from './things.js';
 import { makeHouse, HOMES } from './house.js';
 import { makeDecor } from './deco.js';
 import { EATS, TX, shuffle } from './data.js';
+import { bedtime, tired } from './day.js';
 const { sin, cos, PI, min, max, abs, hypot, random } = Math, V3 = THREE.Vector3, cl = (x, a, b) => min(b, max(a, x)), rnd = (a, b) => a + random() * (b - a), ease = (k) => k * k * (3 - 2 * k), $ = (s) => document.querySelector(s);
 const TAN = Math.tan((16 * PI) / 180), DEEP = 6, P = new V3(), Q = new V3(), HUNGRY = 5 * 60e3, PER_VISIT = 4;
 const HEART = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 88C20 66 8 50 8 33A22 22 0 0 1 50 26 22 22 0 0 1 92 33C92 50 80 66 50 88Z" fill="#ff5b7f"/><path d="M24 34A12 12 0 0 1 34 22" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="6" stroke-linecap="round"/></svg>';
@@ -109,13 +110,19 @@ export function makeTank({ kit, reef, source }) {
   async function ask(p, my) {
     asked = p; tries = 0; state = 'ask'; lull = 0; front(p); think(p, 'open'); const done = new Promise((r) => (fedDone = r)), old = p.d.n >= 2; const c = cloud; (async () => { const ok = await say(`${TX.name(p.who)} ${TX.hungry} ${TX.ask}`); if (my !== run || !ok || state !== 'ask') return; if (old && cloud === c) { think(p, 'shut'); sfx.shell(); say(TX.peek); } })(); await done; fedDone = null; asked = null;
   }
+  /** 하루 놀이가 끝나면: 먹이와 단추를 치우고 모두 바닥 가까이에서 잠든다. 깨어나는 것은 부모 화면에서 */
+  function night() {
+    if (state === 'night') return; run++; quiet(); state = 'night'; $('.shield .skip')?.click(); free(); think(null); asked = null; layer.querySelectorAll('.drag').forEach((q) => q.remove()); drag = null; for (const f of [...foods]) drop(f); for (const b of bubs) { b.r = 0; b.busy = false; }
+    const up = pets.filter((p) => !p.dark); for (const p of up) { p.food = null; p.no = 0; p.glad = 0; p.face = p.yaw * 0.5; p.act = 'doze'; p.at = 0; }
+    return bedtime({ text: TX.bed, nap: () => up.forEach((p, i) => setTimeout(() => { p.sleep = true; }, i * 380)), heads: () => up.filter((p) => p.sleep).map((p) => ui.at(P.copy(p.p).setY(p.p.y + p.rad * 0.7), cam)) });
+  }
   async function story(my) {
     const live = () => my === run; state = 'busy'; if (!store.pets.length) { state = 'free'; sea.classList.add('call'); await say(TX.empty); if (live()) { hut.classList.add('call'); await say(TX.house.call); } return; }
-    const fresh = pets.filter((p) => p.d.fresh), old = pets.length > fresh.length; if (old && !met) { met = true; await say(TX.back); if (!live()) return; } met = true;
-    if (fresh.length) { say(TX.arrive); await Promise.all(fresh.map((p, i) => arrive(p, i, fresh.length))); if (!live()) return; await wait(0.5); if (!live()) return; }
+    const fresh = pets.filter((p) => p.d.fresh), old = pets.length > fresh.length; if (old && !met && !tired()) { met = true; await say(TX.back); if (!live()) return; } met = true;
+    if (fresh.length) { say(TX.arrive); await Promise.all(fresh.map((p, i) => arrive(p, i, fresh.length))); if (!live()) return; await wait(0.5); if (!live()) return; } if (tired()) return night();
     const t = Date.now(), first = new Set(fresh), list = shuffle(pets.filter((p) => t - p.d.ate > HUNGRY || p.d.ate > t)).sort((a, b) => first.has(b) - first.has(a) || a.d.ate - b.d.ate).slice(0, PER_VISIT);
     if (list.length && !guided) { guided = true; await show(list[0]); if (!live()) return; }
-    for (const p of list) { await ask(p, my); if (!live()) return; }
+    for (const p of list) { await ask(p, my); if (!live()) return; if (tired()) return night(); }
     state = 'busy'; sfx.chime(); for (const p of pets) { p.glad = 5; if (!p.floor && p.act !== 'eat') { p.c = p.p.clone(); p.c.x = cl(p.c.x, -box.w / 2 + 3.2, box.w / 2 - 3.2); p.c.y = cl(p.c.y, box.floor + 2.6, box.top - 1.6); p.c.z = cl(p.c.z, -0.4, 0.8); p.ang = random() * 6; p.at = 0; p.act = 'happy'; } } await say(TX.full); if (!live()) return; state = 'free'; lull = 0; sea.classList.add('call'); if (!built) { hut.classList.add('call'); await say(TX.house.call); if (!live() || state !== 'free') return; } await say(TX.fish);
   }
   /** 먹이 주는 법: 손이 먹이를 집어 물에 넣는 모습을 보여 준다 */
@@ -139,8 +146,8 @@ export function makeTank({ kit, reef, source }) {
   }
   function down(e) {
     if (house.on) return house.down(e); if (decor.on) return decor.down(e);
-    if (state !== 'ask' && state !== 'free') return; const r = cast(e.clientX, e.clientY); let best = null, bd = 1e9; for (const p of pets) { if (p.dark || p.act === 'ride') continue; Q.copy(p.p); if (p.floor) Q.y += 0.4 * p.S; const d = ray.ray.distanceToPoint(Q); if (d < p.rad * 1.25 && r.origin.distanceTo(Q) < bd) { bd = r.origin.distanceTo(Q); best = p; } }
-    lull = 0; if (!best) { const q = inWater(e.clientX, e.clientY); if (q) { sfx.nib(0.7); bubbles(q, 4, 0.06, 0.15); } return; } if (best === asked) return peek(best); sfx.tap(); best.glad = 2.5; best.jab = 1; say(TX.name(best.who));
+    if (!['ask', 'free', 'night'].includes(state)) return; const r = cast(e.clientX, e.clientY); let best = null, bd = 1e9; for (const p of pets) { if (p.dark || p.act === 'ride') continue; Q.copy(p.p); if (p.floor) Q.y += 0.4 * p.S; const d = ray.ray.distanceToPoint(Q); if (d < p.rad * 1.25 && r.origin.distanceTo(Q) < bd) { bd = r.origin.distanceTo(Q); best = p; } }
+    if (state === 'night') { if (best?.sleep) { best.sleep = false; sfx.soft(0.6); setTimeout(() => { best.sleep = true; }, 1500); } return; } lull = 0; if (!best) { const q = inWater(e.clientX, e.clientY); if (q) { sfx.nib(0.7); bubbles(q, 4, 0.06, 0.15); } return; } if (best === asked) return peek(best); sfx.tap(); best.glad = 2.5; best.jab = 1; say(TX.name(best.who));
   }
   function remind() { lull = 0; if (state === 'ask') { think(asked, 'open'); say(TX.ask); if (remind.n++ > 0 || tries) hint(); } }
 
@@ -148,7 +155,10 @@ export function makeTank({ kit, reef, source }) {
   let models = null; const warm = () => { models = new THREE.Group(); for (const [a, l] of [['d-', DECO], ['h-', HOMES]]) for (const k of l) { const g = makeThing(k); g.name = a + k; models.add(g); } scene.add(models); house.warm(true); };
   const shoot = (r) => { const l = [...models.children]; scene.remove(models); house.warm(false); drawThings(r, Object.fromEntries(l.map((g) => [g.name, g])), Object.fromEntries(l.map((g) => [g.name, LOOK[g.name.slice(2)]])), scene); models = null; };
 
-  return { scene, cam, eyes, pets, box, foods, house, decor, build, warm, shoot, fit, visit, down, give, peek, get on() { return on; }, get state() { return state; }, get asked() { return asked; }, get moving() { return moving; }, go: () => leave?.(),
+  /** 시간이 다 되었을 때. late: 넘긴 시간(초). 집 짓기는 다섯 분, 꾸미기와 먹이 주기는 일 분까지 기다려 준다 */
+  function end(late) { if (moving || !on) return; if (state === 'free' || (state === 'ask' && late >= 60)) night(); else if (house.on && late >= 300) $('#out')?.click(); else if (decor.on && late >= 60) $('#ok')?.click(); }
+
+  return { night, end, scene, cam, eyes, pets, box, foods, house, decor, build, warm, shoot, fit, visit, down, give, peek, get on() { return on; }, get state() { return state; }, get asked() { return asked; }, get moving() { return moving; }, go: () => leave?.(),
     update(dt, t) {
       now += dt; for (let i = timers.length - 1; i >= 0; i--) { const q = timers[i]; if (!q) continue; q.fn?.(min(1, (now - q.at) / max(1e-3, q.end - q.at))); if (now >= q.end) { timers.splice(i, 1); q.r(); } }
       for (const p of pets) if (!p.dark) p.step(dt, t, box, pets, asked); house.update(dt, t); decor.update(dt, t);

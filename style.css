@@ -102,3 +102,11 @@ svg,img{display:block;width:100%;height:100%}
 #parent{border:0;padding:0;width:min(720px,94vw);max-height:92vh;border-radius:22px;background:#fff;color:#16323d;font:16px/1.55 system-ui,'Noto Sans KR','Malgun Gothic',sans-serif;touch-action:pan-y;overflow-y:auto}#parent *{touch-action:pan-y;font-family:inherit}#parent::backdrop{background:#062a3f99}
 .sheet{padding:6px 26px 24px}.sheet header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;padding:14px 0;z-index:1}.sheet h2{margin:0;font-size:26px}.sheet h3{margin:0 0 10px;font-size:18px}.sheet section{padding:18px 0;border-top:1px solid #d8e6ea}.sheet p{margin:10px 0 0;color:#476069}
 .sheet button{min-height:44px;padding:0 16px;border-radius:12px;background:#e6f1f4;font-weight:600}.sheet header button{background:var(--ink);color:#fff}.seg{display:flex;flex-wrap:wrap;gap:8px}.sheet .seg [aria-pressed=true]{background:#17719f;color:#fff}.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin-top:10px}.sheet .game .row{margin-top:0;font-weight:600}
+/* 톱니바퀴는 수족관에서도 보인다: 마켓에서 열면 첫 화면이 없다 */
+.home:not(.busy) #gear{display:block;top:calc(16px + var(--u)*.5 - 28px);bottom:auto;right:calc(var(--u) + 40px)}.home #hint{top:calc(var(--u) + 40px);bottom:auto}body:has(.skip) #gear{visibility:hidden}
+/* 하루 놀이가 끝난 밤 */
+.night #sea,.night #hut,.night #jar,.night #foods,.night #help,.night #met,.night #want,.night #think,.night #tap,.night #pull{display:none!important}.night #gear,.night #market{display:block!important}
+.night:not(.home) #gear{top:calc(16px + var(--u)*.5 - 28px);bottom:auto;right:calc(var(--u) + 40px)}
+.dusk{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;background:radial-gradient(farthest-corner,#060a2299,#030514cc);transition:opacity 24s cubic-bezier(.35,0,.5,1)}.dusk.soon{transition-duration:3s}.dusk.on{opacity:1}
+.zz{position:fixed;z-index:6;pointer-events:none;font-size:44px;color:#d5e2ff;animation:zz 3s forwards ease-out}@keyframes zz{from{opacity:0;transform:scale(.4)}25%{opacity:.9}to{opacity:0;transform:translate(46px,-120px) scale(1.3) rotate(16deg)}}
+body:has(.dusk.on) #gear:not(.held),body:has(.dusk.on) #market{opacity:.45;transition:opacity 12s}

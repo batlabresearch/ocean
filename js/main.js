@@ -12,15 +12,16 @@ import { buildSchools } from './schools.js';
 import { buildVisitors } from './visitors.js';
 import { buildHomes, effects } from './homes.js';
 import { crew, buildLife } from './life.js';
-import { oceanSound, wake, sfx } from './sound.js';
+import { oceanSound, wake, sfx, stopSound } from './sound.js';
 import { useLang } from './lang.js';
-import { loadVoice, hush } from './voice.js';
+import { loadVoice, hush, quiet, say, talking } from './voice.js';
 import { hub, inside, me, toMarket, marketButton } from './hub.js';
 import { makeFishing } from './fishing.js';
 import { drawPics, drawThings } from './pics.js';
 import { makeTank } from './tank.js';
 import { makeFood, FOODS } from './food.js';
-import { FRIENDS } from './data.js';
+import { FRIENDS, TX } from './data.js';
+import { day, night, keepTime } from './day.js';
 import { openParent, holdButton } from './parent.js';
 
 const $ = (s) => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, bar = $('.load i');
@@ -57,7 +58,7 @@ try {
   /** 느린 기기용: 번짐 효과와 계단 줄임을 끄고, 그림자와 물결 무늬를 드물게 다시 그린다. 물체 수와 모양은 그대로다 */
   let light = false; const lighten = () => { light = true; bloom.enabled = false; for (const q of [comp.renderTarget1, comp.renderTarget2]) { q.samples = 0; q.dispose(); } };
   function frame(now, sim, draw) {
-    const raw = sim ?? (now - last) / 1000, dt = Math.min(Math.max(raw, 0), 0.05); if (sim == null) last = now; const mt = calm ? dt * 0.35 : dt; clock.value += mt; const t = clock.value;
+    const raw = sim ?? (now - last) / 1000, dt = $('#parent').open ? 0 : Math.min(Math.max(raw, 0), 0.05); /* 부모 화면이 열려 있는 동안 놀이는 기다린다 */ if (sim == null) last = now; const mt = calm ? dt * 0.35 : dt; clock.value += mt; const t = clock.value;
     if (!light || frames % 3 === 0) ripple(); if (tank.on) { near.value = 900; tank.update(dt, t); } else {
     life.update(mt, t, LIVELY, cam); schools.update(mt, t, crew); guests.update(mt, t, cam, crew); for (const id in homes) { homes[id].update(t, dt, LIVELY); fx[id].update(t, dt, LIVELY); } game.update(dt, t);
     const k = 1 - Math.exp(-(at ? 2.4 : 2) * dt); if (at) { wt.copy(at.f ? at.f.p : at.t); wp.copy(DIR).multiplyScalar(at.d * Math.max(1, 0.95 / cam.aspect)); } else { wt.copy(HOME); wt.x = cam.aspect < 1.5 ? THREE.MathUtils.clamp(game.B.p.x * 0.8, -12.5, 12.5) * Math.min(1, (1.5 - cam.aspect) / 0.5) : 0; wp.copy(DIR).multiplyScalar(dist); }
@@ -69,7 +70,8 @@ try {
   }
   window.ocean = { game, tank, frame, cam, scene, r, life, crew, guests, comp, view, lighten, get light() { return light; }, get dpr() { return dpr; }, set dpr(v) { fixed = true; dpr = v; size(); } };
   frame(performance.now()); if (!(await voice)) $('#start p').textContent = '음성 파일을 받지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'; await fonts; await step(100); $('#start').classList.add('ready');
-  const play = () => { if (hub && !me) return toMarket(); wake(); sfx.tap(); $('#start').hidden = true; if (!inside) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); navigator.wakeLock?.request('screen').catch(() => {}); game.start(); };
-  { const h = $('#hint'); let q = 0; holdButton($('#gear'), () => { h.classList.remove('on'); openParent(); }, () => { h.classList.add('on'); clearTimeout(q); q = setTimeout(() => h.classList.remove('on'), 3000); }); }
+  const play = () => { if (hub && !me) return toMarket(); wake(); sfx.tap(); $('#start').hidden = true; if (!inside) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); navigator.wakeLock?.request('screen').then((l) => { const q = setInterval(() => { if (night()) { clearInterval(q); setTimeout(() => l.release().catch(() => {}), 90000); } }, 5000); }).catch(() => {}); game.start(); };
+  const reload = () => { hush(); stopSound(); location.reload(); }, tick = keepTime({ playing: () => $('#start').hidden && !$('#parent').open, calm: () => !talking && (tank.on ? ['ask', 'free'].includes(tank.state) : game.state === 'idle'), soon: () => say(TX.bed.soon), end: (late) => (tank.on ? tank : game).end(late), reload }); window.ocean.tick = tick;
+  { const h = $('#hint'); let q = 0; holdButton($('#gear'), () => { h.classList.remove('on'); quiet(); openParent(() => { if (night() && !day().asleep) reload(); }); }, () => { h.classList.add('on'); clearTimeout(q); q = setTimeout(() => h.classList.remove('on'), 3000); }); }
   $('#play').onclick = play; if (inside && me) { addEventListener('pointerdown', () => wake(), { once: true, capture: true }); play(); }
 } catch (e) { console.error(e); $('#start p').textContent = '3D 바다를 열지 못했습니다. 크롬이나 엣지를 최신 버전으로 바꾸고 다시 열어 주세요.'; }

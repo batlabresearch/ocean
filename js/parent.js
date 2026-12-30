@@ -2,13 +2,19 @@
 import { store, stageOf } from './store.js';
 import { langRows, langTap } from './lang.js';
 import { hub } from './hub.js';
+import { day, LIMITS, setLimit, wakeUp } from './day.js';
+import { say } from './voice.js';
+import { wake, soundOn } from './sound.js';
+import { lang } from './lang.js';
+import { TX } from './data.js';
 const dlg = document.getElementById('parent'), AGES = ['3세', '4세', '5세', '6세', '7세'];
 /** 단계가 있는 놀이 */
 export const ABOUT = { house: ['바다 집 설계하기', ['집 넷과 친구 둘. 물살이 닿는 집과 닿지 않는 집을 가려냅니다.', '친구 셋. 물살과 햇빛을 함께 봅니다.', '해를 직접 옮깁니다. 바닷가재의 굴이 물살을 막고, 소라는 바닷가재를 피합니다. 모두 놓은 뒤 확인합니다.', '집째로 옮깁니다. 옮길 수 없는 집이 하나 있어 나머지를 거기에 맞춥니다.', '물살의 방향까지 바꿉니다. 옮길 수 없는 집이 둘이고, 짝꿍이나 바위가 끼기도 합니다.']] };
 const seg = (id, list, val) => `<div class="seg" id="${id}" role="group">${list.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v === val}">${t}</button>`).join('')}</div>`;
-export function openParent() {
-  const draw = () => { const y = dlg.scrollTop; dlg.innerHTML = `<div class="sheet" lang="ko"><header><h2>부모 화면</h2><button type="button" id="p-close">닫기</button></header><section><h3>나이별 단계</h3>${Object.entries(ABOUT).map(([k, [name, list]]) => `<div class="game"><div class="row"><span>${name}</span>${seg('s-' + k, AGES.map((t, i) => [i + 1, t]), stageOf(k))}</div><p>${list[stageOf(k) - 1]}</p></div>`).join('')}<p>단계는 저절로 오르지 않습니다. 아이가 쉽게 풀면 한 단계 올려 주세요.${hub ? ' 처음에는 Rabbit Market에서 정한 나이를 따릅니다.' : ''}</p></section><section><h3>언어</h3>${langRows('친구 이름을')}</section></div>`; dlg.scrollTop = y; };
-  draw(); dlg.showModal(); dlg.onclick = (e) => { if (e.target === dlg) return dlg.close(); const b = e.target.closest('button'); if (!b) return; if (b.id === 'p-close') return dlg.close(); if (langTap(b)) return draw(); const g = b.parentElement.id; if (g.startsWith('s-')) { store.stage[g.slice(2)] = +b.dataset.v; store.save(); draw(); } }; dlg.onclose = () => { dlg.innerHTML = ''; };
+export function openParent(after) {
+  const draw = () => { const y = dlg.scrollTop; dlg.innerHTML = `<div class="sheet" lang="ko"><header><h2>부모 화면</h2><button type="button" id="p-close">닫기</button></header><section><h3>하루 사용 시간</h3>${seg('p-limit', LIMITS, store.limit)}<p>오늘 ${Math.round(day().used / 60)}분 썼습니다. 시간이 되어도 하던 놀이는 마친 뒤 바다 친구들이 잠듭니다. 다음 날에는 처음부터 다시 셉니다.</p>${day().asleep ? '<div class="row"><span>지금은 자고 있습니다. 깨우면 5분 더 놉니다.</span><button type="button" id="p-wake">깨우기</button></div>' : ''}</section><section><h3>나이별 단계</h3>${Object.entries(ABOUT).map(([k, [name, list]]) => `<div class="game"><div class="row"><span>${name}</span>${seg('s-' + k, AGES.map((t, i) => [i + 1, t]), stageOf(k))}</div><p>${list[stageOf(k) - 1]}</p></div>`).join('')}<p>단계는 저절로 오르지 않습니다. 아이가 쉽게 풀면 한 단계 올려 주세요.${hub ? ' 처음에는 Rabbit Market에서 정한 나이를 따릅니다.' : ''}</p></section><section><h3>언어</h3>${langRows('친구 이름을')}</section><section><h3>소리</h3>${[['en', '영어'], ['ko', '한국어'], ['zh', '중국어']].map(([l, t]) => `<div class="row"><span>${t} 음성</span><button type="button" data-l="${l}">들어 보기</button></div>`).join('')}<div class="row"><span>바다 소리와 효과음</span>${seg('p-sound', [[true, '켜기'], [false, '끄기']], store.sound)}</div></section></div>`; dlg.scrollTop = y; };
+  draw(); dlg.showModal(); dlg.onclick = (e) => { if (e.target === dlg) return dlg.close(); const b = e.target.closest('button'); if (!b) return; if (b.id === 'p-close') return dlg.close(); if (langTap(b)) return draw(); if (b.id === 'p-wake') { wakeUp(); store.save(); return draw(); }
+    if (b.dataset.l) { wake(); const was = lang.say, l = b.dataset.l; lang.say = l; say(TX.guide[0]).then(() => { if (lang.say === l) lang.say = was; }); return; } const g = b.parentElement.id; if (g === 'p-limit') { setLimit(+b.dataset.v); store.save(); return draw(); } if (g === 'p-sound') { store.sound = b.dataset.v === 'true'; soundOn(); store.save(); return draw(); } if (g.startsWith('s-')) { store.stage[g.slice(2)] = +b.dataset.v; store.save(); draw(); } }; dlg.onclose = () => { dlg.innerHTML = ''; after?.(); };
 }
 /** A button for parents: keep the finger on it for 1.5 seconds. The ring starts at once and fills fast, then slowly, so that even a short tap shows that one has to go on pressing.
  *  short(): the finger was lifted too early. The ring itself is drawn by common.css, from --fill. */
