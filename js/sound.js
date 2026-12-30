@@ -12,7 +12,7 @@ export const duck = (on) => duckTo(on ? 0.35 : 1);
 /** 낚시에서 바로 부르는 소리: sfx.nib() 등 */
 export const sfx = {};
 /** 여기 숫자로 크기를 조절: sea 바탕 물소리, drops 멀리서 오르는 물방울, 나머지는 동물 소리 */
-const LOUD = { sea: 0.05, drops: 0.1, bubble: 0.16, whistle: 0.075, call: 0.06, ring: 0.16, swish: 0.13, sand: 0.1, snap: 0.13, munch: 0.09, peck: 0.09, pop: 0.16, hop: 0.12, creak: 0.05, chime: 0.12, tap: 0.16, nib: 0.2, tug: 0.3, wrap: 0.24, reel: 0.12, burst: 0.26, soft: 0.12, shell: 0.12, plop: 0.2, bite: 0.2 };
+const LOUD = { sea: 0.05, drops: 0.1, bubble: 0.16, whistle: 0.075, call: 0.06, ring: 0.16, swish: 0.13, sand: 0.1, snap: 0.13, munch: 0.09, peck: 0.09, pop: 0.16, hop: 0.12, creak: 0.05, chime: 0.12, tap: 0.16, nib: 0.2, tug: 0.3, wrap: 0.24, reel: 0.12, burst: 0.26, soft: 0.12, shell: 0.12, plop: 0.2, bite: 0.2, thud: 0.3, gush: 0.24, stream: 0.075, glint: 0.09 };
 /** 같은 소리가 다시 나기까지 쉬는 시간(초) */
 const REST = { sand: 0.45, snap: 0.5, peck: 0.9, munch: 1.2, whistle: 5, call: 1.5, swish: 0.4, bubble: 0.2 };
 const SR = 32000, rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2, make = (sec, f) => { const n = Math.floor(sec * SR), b = new Float32Array(n); for (let i = 0; i < n; i++) b[i] = f(i / SR, i / n); return b; };
@@ -41,6 +41,11 @@ const VOICE = {
   // 수족관: 먹이가 물에 퐁당, 오물오물 한 입
   plop: () => mixIn(0.6, [[0, norm(hiss(0.07, 1300, (k) => (1 - k) ** 2)), 0.4], [0.02, drop(260, 0.9, 0.17), 1], [0.17, drop(430, 0.7, 0.09), 0.45], [0.27, drop(560, 0.6, 0.07), 0.25]]),
   bite: () => mixIn(0.34, [0, 0.09, 0.2].map((t, i) => [t, norm(hiss(0.075, 900, (k) => Math.sin(Math.PI * k ** 0.6) ** 2)), [1, 0.6, 0.45][i]]).concat([[0, drop(210, -0.25, 0.09), 0.5]])),
+  // 바다 집: 모래에 쿵 내려앉음, 펌프가 물을 뿜음, 흐르는 물, 햇살이 옮겨 감
+  thud: () => mixIn(0.6, [[0, drop(92, -0.3, 0.26), 1], [0.01, norm(hiss(0.34, 700, (k) => (1 - k) ** 2 * Math.min(1, k * 14))), 0.4], [0.16, drop(330, 0.6, 0.08), 0.18]]),
+  gush: () => mixIn(1.6, [[0, norm(hiss(1.5, 760, (k) => Math.min(1, k * 7) * (1 - k) ** 1.3 * (0.8 + 0.2 * Math.sin(k * 46)))), 0.9], ...Array.from({ length: 11 }, () => [rnd(0.03, 1), drop(rnd(240, 620), 0.8, rnd(0.06, 0.12)), rnd(0.15, 0.4)])]),
+  stream: () => mixIn(2.6, [[0, norm(hiss(2.6, 620, (k) => Math.sin(Math.PI * k) ** 1.5)), 0.8], ...Array.from({ length: 6 }, () => [rnd(0.3, 2), drop(rnd(280, 520), 0.6, 0.08), rnd(0.12, 0.3)])]),
+  glint: () => mixIn(0.9, [880, 1175, 1480].map((f, i) => [i * 0.05, make(0.7, (t, k) => Math.sin(TAU * f * t) * Math.exp(-t * 7) * Math.min(1, t * 60)), 0.35])),
   soft: () => tone(0.3, (k) => 300 - 60 * k), shell: () => mixIn(0.2, [[0, drop(300, -0.2, 0.06), 0.8], [0.02, norm(hiss(0.05, 1100, (k) => 1 - k)), 0.35]]),
   chime: () => mixIn(1.8, [523, 659, 784, 1046].map((f, i) => [i * 0.12, make(1.3, (t, k) => (Math.sin(TAU * f * t) + 0.25 * Math.sin(TAU * f * 2.01 * t)) * Math.exp(-t * 3.6) * Math.min(1, t * 90)), 0.4])),
 };

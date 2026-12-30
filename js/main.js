@@ -21,6 +21,7 @@ import { drawPics, drawThings } from './pics.js';
 import { makeTank } from './tank.js';
 import { makeFood, FOODS } from './food.js';
 import { FRIENDS } from './data.js';
+import { openParent, holdButton } from './parent.js';
 
 const $ = (s) => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, bar = $('.load i');
 const step = async (pct) => { bar.style.width = pct + '%'; await new Promise((r) => setTimeout(r, 20)); };
@@ -50,8 +51,8 @@ try {
   cv.addEventListener('pointerdown', (e) => { if (e.isPrimary) { try { cv.setPointerCapture(e.pointerId); } catch { /* 이미 뗀 손가락 */ } (tank.on ? tank : game).down(e); } }); cv.addEventListener('pointermove', (e) => e.isPrimary && !tank.on && game.move(e)); for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, (e) => e.isPrimary && game.up(e));
   for (const k of ['contextmenu', 'gesturestart']) document.addEventListener(k, (e) => e.preventDefault());
 
-  await step(74); for (let i = 0; i < 30; i++) { clock.value += 1 / 30; life.update(1 / 30, clock.value, LIVELY, cam); guests.update(1 / 30, clock.value, cam, crew); } drawPics(r, [...game.small, ...crew.filter((a) => !game.small.includes(a)), guests.whale.a], life.eyes); drawThings(r, Object.fromEntries(FOODS.map((k) => [k, makeFood(k)])), { seaweed: [0.05, 4.7], shrimp: [-0.1, 5], clam: [0.02, 4.6] }); await step(80);
-  r.setRenderTarget(comp.renderTarget1); const compiled = Promise.all([r.compileAsync(scene, cam), r.compileAsync(tank.scene, tank.cam)]); r.setRenderTarget(null); await compiled; await step(92);
+  await step(74); for (let i = 0; i < 30; i++) { clock.value += 1 / 30; life.update(1 / 30, clock.value, LIVELY, cam); guests.update(1 / 30, clock.value, cam, crew); } drawPics(r, [...game.small, ...crew.filter((a) => !game.small.includes(a)), guests.whale.a], life.eyes); drawThings(r, Object.fromEntries(FOODS.map((k) => [k, makeFood(k)])), { seaweed: [0.05, 4.7], shrimp: [-0.1, 5], clam: [0.02, 4.6] }); tank.warm(); await step(80);
+  r.setRenderTarget(comp.renderTarget1); const compiled = Promise.all([r.compileAsync(scene, cam), r.compileAsync(tank.scene, tank.cam)]); r.setRenderTarget(null); await compiled; await step(88); tank.shoot(r); await step(92);
   const sound = oceanSound(cam); let last = performance.now(), slow = 0.03, calmF = 0, frames = 0, fixed = false;
   /** 느린 기기용: 번짐 효과와 계단 줄임을 끄고, 그림자와 물결 무늬를 드물게 다시 그린다. 물체 수와 모양은 그대로다 */
   let light = false; const lighten = () => { light = true; bloom.enabled = false; for (const q of [comp.renderTarget1, comp.renderTarget2]) { q.samples = 0; q.dispose(); } };
@@ -69,5 +70,6 @@ try {
   window.ocean = { game, tank, frame, cam, scene, r, life, crew, guests, comp, view, lighten, get light() { return light; }, get dpr() { return dpr; }, set dpr(v) { fixed = true; dpr = v; size(); } };
   frame(performance.now()); if (!(await voice)) $('#start p').textContent = '음성 파일을 받지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.'; await fonts; await step(100); $('#start').classList.add('ready');
   const play = () => { if (hub && !me) return toMarket(); wake(); sfx.tap(); $('#start').hidden = true; if (!inside) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); navigator.wakeLock?.request('screen').catch(() => {}); game.start(); };
+  { const h = $('#hint'); let q = 0; holdButton($('#gear'), () => { h.classList.remove('on'); openParent(); }, () => { h.classList.add('on'); clearTimeout(q); q = setTimeout(() => h.classList.remove('on'), 3000); }); }
   $('#play').onclick = play; if (inside && me) { addEventListener('pointerdown', () => wake(), { once: true, capture: true }); play(); }
 } catch (e) { console.error(e); $('#start p').textContent = '3D 바다를 열지 못했습니다. 크롬이나 엣지를 최신 버전으로 바꾸고 다시 열어 주세요.'; }

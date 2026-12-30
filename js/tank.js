@@ -2,7 +2,6 @@
 // 배고픈 친구의 생각 구름을 보고 → 알맞은 먹이를 물에 넣어 주면 → 다가와 오물오물 먹는다.
 import * as THREE from 'three';
 import { TOP, clock, near, focus, bubbles, sand, particles } from './water.js';
-import { many } from './seabed.js';
 import { dress } from './geom.js';
 import { Eyes } from './rig.js';
 import { Pet } from './pet.js';
@@ -12,7 +11,11 @@ import { sfx } from './sound.js';
 import { say, quiet } from './voice.js';
 import { guide } from './guide.js';
 import { el, pics, ui } from './ui.js';
-import { store } from './store.js';
+import { store, stageOf } from './store.js';
+import { drawThings } from './pics.js';
+import { useThings, makeThing, DECO, LOOK } from './things.js';
+import { makeHouse, HOMES } from './house.js';
+import { makeDecor } from './deco.js';
 import { EATS, TX, shuffle } from './data.js';
 const { sin, cos, PI, min, max, abs, hypot, random } = Math, V3 = THREE.Vector3, cl = (x, a, b) => min(b, max(a, x)), rnd = (a, b) => a + random() * (b - a), ease = (k) => k * k * (3 - 2 * k), $ = (s) => document.querySelector(s);
 const TAN = Math.tan((16 * PI) / 180), DEEP = 6, P = new V3(), Q = new V3(), HUNGRY = 5 * 60e3, PER_VISIT = 4;
@@ -20,7 +23,7 @@ const HEART = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 88C20 
 const SHELL = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 90C20 86 6 62 10 42 14 20 34 10 50 10S86 20 90 42C94 62 80 86 50 90Z" fill="#ff9fb4"/><path d="M50 88 22 28M50 88 36 15M50 88V11M50 88 64 15M50 88 78 28" stroke="#e56d8c" stroke-width="5" stroke-linecap="round"/><path d="M36 84H64L60 95H40Z" fill="#e56d8c"/></svg>';
 
 export function makeTank({ kit, reef, source }) {
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.5, 200), eyes = new Eyes(48), root = new THREE.Group(); scene.add(eyes.m, root);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.5, 200), eyes = new Eyes(80), root = new THREE.Group(); scene.add(eyes.m, root);
   const sun = new THREE.DirectionalLight('#ffeec4', 3.3), back = new THREE.DirectionalLight('#7fd0ff', 0.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04; sun.shadow.intensity = 0.6; scene.add(sun, sun.target, new THREE.HemisphereLight('#c9f1f7', '#d8a468', 1.35), back); back.position.set(6, 5, -9);
   const box = { w: 16, h: 8.6, floor: 6.9, top: TOP - 0.55, bed: (x, z) => box.floor + 0.42 + 0.13 * sin(x * 0.7 + 1) * cos(z * 0.8) + 0.07 * sin(x * 1.7 - z) + max(0, -z - 0.6) * 0.2 };
 
@@ -34,10 +37,8 @@ export function makeTank({ kit, reef, source }) {
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flat('float d=p.x*wh.x+p.y*wh.y*.75;float a=smoothstep(.55,.45,abs(d+wh.x*.36))+.6*smoothstep(.22,.14,abs(d+wh.x*.36-1.05));a*=smoothstep(-.5,.45,p.y);gl_FragColor=vec4(vec3(1.),a*.1);', { mat: { transparent: true, depthWrite: false } })); glass.renderOrder = 20; root.add(glass);
   const ground = new THREE.Mesh(new THREE.BufferGeometry(), reef.sand); ground.receiveShadow = true; root.add(ground);
   const round = (w, h, r) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -PI / 2, 0); s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, PI / 2); s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, PI / 2, PI); s.lineTo(x, y + r); s.absarc(x + r, y + r, r, PI, PI * 1.5); return s; };
-  // 바탕으로 두는 산호와 해초. 꾸미기는 나중에 아이가 하게 되므로 뒤쪽과 양옆에만 조금 둔다
-  const K = reef.kinds, deco = [[reef.boulder, reef.rock, 0.36, -2.0, 1.25, 0.6, '#f3e6ff', -0.1], [K.stag[0], reef.coral, 0.4, -1.5, 1.35, 1, '#ff7f6b', 0.1], [K.brain[0], reef.coral, 0.27, -1.6, 0.5, 2, '#ffd25e', 0], [K.tube[0], reef.coral, -0.4, -1.7, 1.15, 0, '#b78bff', 0], [K.plate[0], reef.coral, -0.3, -1.9, 0.85, 1, '#63d6c8', 0.25], [kit.ribbon, 0, -0.45, -2.2, 1.15, 1], [kit.ribbon, 0, -0.17, -2.4, 0.95, 3], [kit.wakame, 0, 0.45, -2.3, 1.2, 2], [kit.wakame, 0, 0.13, -2.5, 1.0, 4], [kit.lettuce, 0, -0.22, -1.5, 0.9, 0], [kit.lettuce, 0, 0.19, -1.7, 0.8, 2], [kit.bush, 0, -0.06, -2.1, 0.85, 1], [kit.grape, 0, 0.03, -1.5, 1, 2]].map(([g, m, x, z, s, r, c, dy = 0]) => { const o = new THREE.Group(); many(o, g.geometry ?? g, m || g.material, [{ p: [0, 0, 0], r, s, c }], true); o.children[0].frustumCulled = false; o.userData = { x, z, dy }; root.add(o); return o; });
-
-  let W = 1, H = 1, on = false, run = 0, now = 0, state = 'off', asked = null, tries = 0, lull = 0, fedDone = null, leave = null, guided = false, met = false, drag = null, plate = null, cloud = null, moving = 0;
+  let W = 1, H = 1, on = false, run = 0, now = 0, state = 'off', asked = null, tries = 0, lull = 0, fedDone = null, leave = null, guided = false, met = false, drag = null, built = false, plate = null, cloud = null, moving = 0;
+  const look = new V3(), base = new V3(), pets = [];
   function fit(w, h) {
     W = w; H = h; const a = W / H; if (a >= 1.15) { box.h = 8.6; box.w = cl((box.h + 3.7) * a - 1.6, 11, 21); } else { box.w = 9.4; box.h = cl((box.w + 1.1) / a - 4.6, 8.6, 13.5); } box.floor = TOP - box.h; const mid = (TOP + box.floor) / 2, all = box.h + 3.7;
     cam.aspect = a; cam.updateProjectionMatrix(); const d = max(all / 2 / TAN, (box.w + 1.1) / 2 / (TAN * a)) + DEEP / 2; cam.position.set(0, mid + 0.9, d); look.set(0, mid - 1.0, 0); base.copy(cam.position);
@@ -45,18 +46,20 @@ export function makeTank({ kit, reef, source }) {
     for (const s of sides) { s.position.set((s.userData.s * box.w) / 2, mid, 0); s.scale.set(DEEP, box.h, 1); } top.position.set(0, TOP - 0.45, 0); top.scale.set(box.w, 1, DEEP);
     const o = round(box.w + 0.7, box.h + 0.9, 1), i = round(box.w - 0.25, box.h - 0.1, 0.75); o.holes.push(new THREE.Path(i.getPoints(14))); ring.geometry.dispose(); ring.geometry = new THREE.ExtrudeGeometry(o, { depth: 0.42, bevelEnabled: true, bevelSize: 0.13, bevelThickness: 0.13, bevelSegments: 5, curveSegments: 14 }); ring.position.set(0, mid, DEEP / 2);
     const g = new THREE.PlaneGeometry(box.w, DEEP, 70, 30).rotateX(-PI / 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, box.bed(p.getX(k), p.getZ(k))); g.computeVertexNormals(); for (let k = p.count - 71; k < p.count; k++) { p.setY(k, box.floor - 0.8); p.setZ(k, DEEP / 2 - 0.12); } ground.geometry.dispose(); ground.geometry = dress(g, '#ffffff');
-    for (const q of deco) { const { x, z, dy } = q.userData; q.position.set(x * box.w, box.bed(x * box.w, z) - 0.04 + dy, z); }
+    decor.fit(); house.layout();
     Object.assign(sun.shadow.camera, { left: -box.w / 2 - 1, right: box.w / 2 + 1, top: 9, bottom: -9, far: 40 }); sun.shadow.camera.updateProjectionMatrix(); sun.position.set(-6, mid + 15, 7); sun.target.position.set(0, mid, 0);
     for (const q of pets) if (q.act === 'swim') q.spot(box, q.T);
   }
-  const look = new V3(), base = new V3(), pets = [];
 
   // ── 게임 안의 시간. 나가면 기다리던 것을 모두 놓아준다
   const timers = [], wait = (s) => new Promise((r) => timers.push({ end: now + s, r })), tween = (s, fn) => new Promise((r) => timers.push({ at: now, end: now + s, fn, r }));
   const free = () => { for (const q of timers.splice(0)) q.r(); };
 
+  const layer = $('#layer'), sea = $('#sea'), hut = $('#hut');
+  // ── 바다 집 놀이와 꾸미기
+  const guests = {}, kitT = { scene, root, box, cam, eyes, layer, wait, tween, source, eye: () => cam.position.z, cast: (x, y) => cast(x, y), pets: (who, n, src) => (guests[who + n] ??= new Pet({ who, v: store.pets.filter((p) => p.who === who)[n]?.v ?? n }, src, eyes, scene)) };
+  useThings({ kit, reef }); const decor = makeDecor(kitT), house = makeHouse(kitT);
   // ── 화면에 놓이는 것: 먹이 쟁반, 생각 구름, 바다로 가는 방울
-  const layer = $('#layer'), sea = $('#sea');
   function tray() { plate = el('<div id="foods"></div>'); for (const k of FOODS) { const b = el(`<button type="button" aria-label="${k}"><img src="${pics[k]}" alt="" draggable="false"></button>`); b.dataset.food = k; b.addEventListener('pointerdown', (e) => pick(e, k, b)); plate.append(b); } layer.append(plate); }
   /** 생각 구름. how: open 그림이 보임, shut 조개로 덮임, heart 하트 */
   function think(p, how) { if (!p) { cloud?.remove(); cloud = null; return; } if (!cloud || cloud.pet !== p) { cloud?.remove(); cloud = el(`<button type="button" id="think" aria-label="Peek"><span class="pic"><img src="${pics[EATS[p.who]]}" alt=""></span><span class="shell">${SHELL}</span><span class="heart">${HEART}</span><i></i><i></i></button>`); cloud.pet = p; cloud.onclick = () => peek(p); layer.append(cloud); follow(); } cloud.className = how; }
@@ -107,35 +110,48 @@ export function makeTank({ kit, reef, source }) {
     asked = p; tries = 0; state = 'ask'; lull = 0; front(p); think(p, 'open'); const done = new Promise((r) => (fedDone = r)), old = p.d.n >= 2; const c = cloud; (async () => { const ok = await say(`${TX.name(p.who)} ${TX.hungry} ${TX.ask}`); if (my !== run || !ok || state !== 'ask') return; if (old && cloud === c) { think(p, 'shut'); sfx.shell(); say(TX.peek); } })(); await done; fedDone = null; asked = null;
   }
   async function story(my) {
-    const live = () => my === run; state = 'busy'; if (!store.pets.length) { state = 'free'; sea.classList.add('call'); await say(TX.empty); return; }
+    const live = () => my === run; state = 'busy'; if (!store.pets.length) { state = 'free'; sea.classList.add('call'); await say(TX.empty); if (live()) { hut.classList.add('call'); await say(TX.house.call); } return; }
     const fresh = pets.filter((p) => p.d.fresh), old = pets.length > fresh.length; if (old && !met) { met = true; await say(TX.back); if (!live()) return; } met = true;
     if (fresh.length) { say(TX.arrive); await Promise.all(fresh.map((p, i) => arrive(p, i, fresh.length))); if (!live()) return; await wait(0.5); if (!live()) return; }
     const t = Date.now(), first = new Set(fresh), list = shuffle(pets.filter((p) => t - p.d.ate > HUNGRY || p.d.ate > t)).sort((a, b) => first.has(b) - first.has(a) || a.d.ate - b.d.ate).slice(0, PER_VISIT);
     if (list.length && !guided) { guided = true; await show(list[0]); if (!live()) return; }
     for (const p of list) { await ask(p, my); if (!live()) return; }
-    state = 'busy'; sfx.chime(); for (const p of pets) { p.glad = 5; if (!p.floor && p.act !== 'eat') { p.c = p.p.clone(); p.c.x = cl(p.c.x, -box.w / 2 + 3.2, box.w / 2 - 3.2); p.c.y = cl(p.c.y, box.floor + 2.6, box.top - 1.6); p.c.z = cl(p.c.z, -0.4, 0.8); p.ang = random() * 6; p.at = 0; p.act = 'happy'; } } await say(TX.full); if (!live()) return; state = 'free'; lull = 0; sea.classList.add('call'); await say(TX.fish);
+    state = 'busy'; sfx.chime(); for (const p of pets) { p.glad = 5; if (!p.floor && p.act !== 'eat') { p.c = p.p.clone(); p.c.x = cl(p.c.x, -box.w / 2 + 3.2, box.w / 2 - 3.2); p.c.y = cl(p.c.y, box.floor + 2.6, box.top - 1.6); p.c.z = cl(p.c.z, -0.4, 0.8); p.ang = random() * 6; p.at = 0; p.act = 'happy'; } } await say(TX.full); if (!live()) return; state = 'free'; lull = 0; sea.classList.add('call'); if (!built) { hut.classList.add('call'); await say(TX.house.call); if (!live() || state !== 'free') return; } await say(TX.fish);
   }
   /** 먹이 주는 법: 손이 먹이를 집어 물에 넣는 모습을 보여 준다 */
   async function show(p) {
     const was = state; state = 'guide'; front(p); think(p, 'open'); const b = plate.querySelector(`[data-food=${EATS[p.who]}]`), g = el(`<img class="drag" src="${pics[EATS[p.who]]}" alt="" style="opacity:0">`); layer.append(g); const at = { x: W / 2, y: H / 2 };
     await guide([{ say: TX.feed[0], at: () => ({ x: W / 2, y: H * 0.45 }) }, { say: TX.feed[1], at: () => { const r = cloud.getBoundingClientRect(); return { x: r.x + r.width * 0.55, y: r.y + r.height * 0.6 }; } }, { say: TX.feed[2], at: () => at, run: (k) => { const r = b.getBoundingClientRect(), q = ui.at(p.p, cam), e = ease(cl((k - 0.18) / 0.6, 0, 1)), x1 = q.x + (q.x > W / 2 ? -1 : 1) * W * 0.12, y0 = r.y + r.height / 2; at.x = r.x + r.width / 2 + (x1 - r.x - r.width / 2) * e; at.y = y0 + (q.y - y0) * e; g.style.opacity = k > 0.97 ? 0 : 1; g.style.transform = `translate(${at.x}px,${at.y}px)`; } }]); g.remove(); if (state === 'guide') state = was; lull = 0;
   }
+  /** 바다 집 설계하기, 끝내면 꾸미기. 그동안 수족관 친구들과 꾸민 것은 자리를 비킨다 */
+  async function build() {
+    if (moving || !['ask', 'free'].includes(state)) return; moving = 1; quiet(); sfx.wrap(); const back = ++run; free(); state = 'build'; hut.classList.remove('call'); const a = await sweep('0%', '80%'); think(null); drag?.g.remove(); drag = null; for (const f of [...foods]) drop(f); for (const p of pets) p.show(false); decor.show(false); asked = null; document.body.classList.add('busy'); const stage = stageOf('house'), game = house.play(stage, stage < 4 ? 2 : 1); await wait(0.2); const b = await sweep('80%', '0%'); veil.hidden = true; a.cancel(); b.cancel(); moving = 0;
+    const r = await game; moving = 1; const c = await sweep('0%', '80%'); house.close(); built = true; if (!on || back !== run) { moving = 0; return; } sync(); for (const p of pets) if (!p.d.fresh) p.show(true); decor.show(true); await wait(0.1); const d = await sweep('80%', '0%'); veil.hidden = true; c.cancel(); d.cancel(); moving = 0;
+    if (r === 'done') { await decor.play(); if (back !== run) return; sfx.chime(0.8); await say(TX.house.pretty); if (back !== run) return; }
+    document.body.classList.remove('busy'); const like = pets.filter((p) => { p.dens = decor.dens(p.who); return p.dens.length; }); if (r === 'done' && like.length) { for (const p of like) { p.act = 'swim'; p.at = 0; p.glad = 5; for (let i = 0; i < 9 && !p.dens.some((q) => abs(q.x - p.T.x) < 1.3); i++) p.spot(box, p.T); } await say(TX.house.live); if (back !== run) return; }
+    story(++run);
+  }
   // ── 문 여닫기: 방울이 화면을 덮었다가 걷힘
   const veil = $('#veil'), sweep = async (from, to) => { veil.hidden = false; const a = veil.animate([{ clipPath: `circle(${from} at 50% 55%)` }, { clipPath: `circle(${to} at 50% 55%)` }], { duration: 520, easing: 'ease-in-out', fill: 'forwards' }); await Promise.race([a.finished.catch(() => {}), new Promise((r) => setTimeout(r, 800))]); return a; };
   async function visit() {
-    if (moving || on) return; moving = 1; quiet(); sfx.wrap(); const a = await sweep('0%', '80%'), my = ++run, help = $('#help'), was = help.onclick; on = true; near.value = 900; focus.value.w = 0; particles.to(scene); document.body.classList.add('home'); fit(innerWidth, innerHeight); sync(); if (store.pets.length) tray(); sea.hidden = false; sea.classList.remove('call'); const gone = new Promise((r) => (leave = r)); sea.onclick = () => { if (moving) return; sfx.tap(); leave(); }; help.onclick = () => { if (state === 'ask') show(asked).then(() => { if (state === 'busy') state = 'ask'; }); }; await wait(0.15); const b = await sweep('80%', '0%'); veil.hidden = true; a.cancel(); b.cancel(); moving = 0;
-    story(my); await gone; moving = 1; run++; quiet(); sfx.wrap(); const c = await sweep('0%', '80%'); $('.shield .skip')?.click(); free(); think(null); plate?.remove(); plate = null; drag?.g.remove(); drag = null; layer.querySelectorAll('.drag').forEach((q) => q.remove()); for (const f of [...foods]) drop(f); for (const q of bubs) { q.r = 0; q.busy = false; } for (const p of pets) if (p.d.fresh && !p.dark) p.d.fresh = false; store.save(); asked = null; state = 'off'; sea.hidden = true; help.onclick = was; document.body.classList.remove('home'); on = false; const d = await sweep('80%', '0%'); veil.hidden = true; c.cancel(); d.cancel(); moving = 0;
+    if (moving || on) return; moving = 1; quiet(); sfx.wrap(); const a = await sweep('0%', '80%'), my = ++run, help = $('#help'), was = help.onclick; on = true; near.value = 900; focus.value.w = 0; particles.to(scene); document.body.classList.add('home'); fit(innerWidth, innerHeight); sync(); if (store.pets.length) tray(); sea.hidden = hut.hidden = false; sea.classList.remove('call'); hut.classList.remove('call'); hut.onclick = build; for (const p of pets) p.dens = decor.dens(p.who); const gone = new Promise((r) => (leave = r)); sea.onclick = () => { if (moving) return; sfx.tap(); leave(); }; help.onclick = () => { if (house.on) return house.help(); if (decor.on) return decor.help(); if (state === 'ask') show(asked).then(() => { if (state === 'busy') state = 'ask'; }); }; await wait(0.15); const b = await sweep('80%', '0%'); veil.hidden = true; a.cancel(); b.cancel(); moving = 0;
+    story(my); await gone; moving = 1; run++; quiet(); sfx.wrap(); const c = await sweep('0%', '80%'); $('.shield .skip')?.click(); free(); think(null); plate?.remove(); plate = null; drag?.g.remove(); drag = null; layer.querySelectorAll('.drag').forEach((q) => q.remove()); for (const f of [...foods]) drop(f); for (const q of bubs) { q.r = 0; q.busy = false; } for (const p of pets) if (p.d.fresh && !p.dark) p.d.fresh = false; store.save(); asked = null; state = 'off'; sea.hidden = hut.hidden = true; help.onclick = was; document.body.classList.remove('home'); on = false; const d = await sweep('80%', '0%'); veil.hidden = true; c.cancel(); d.cancel(); moving = 0;
   }
   function down(e) {
+    if (house.on) return house.down(e); if (decor.on) return decor.down(e);
     if (state !== 'ask' && state !== 'free') return; const r = cast(e.clientX, e.clientY); let best = null, bd = 1e9; for (const p of pets) { if (p.dark || p.act === 'ride') continue; Q.copy(p.p); if (p.floor) Q.y += 0.4 * p.S; const d = ray.ray.distanceToPoint(Q); if (d < p.rad * 1.25 && r.origin.distanceTo(Q) < bd) { bd = r.origin.distanceTo(Q); best = p; } }
     lull = 0; if (!best) { const q = inWater(e.clientX, e.clientY); if (q) { sfx.nib(0.7); bubbles(q, 4, 0.06, 0.15); } return; } if (best === asked) return peek(best); sfx.tap(); best.glad = 2.5; best.jab = 1; say(TX.name(best.who));
   }
   function remind() { lull = 0; if (state === 'ask') { think(asked, 'open'); say(TX.ask); if (remind.n++ > 0 || tries) hint(); } }
 
-  return { scene, cam, eyes, pets, box, foods, fit, visit, down, give, peek, get on() { return on; }, get state() { return state; }, get asked() { return asked; }, get moving() { return moving; }, go: () => leave?.(),
+  /** 처음 열 때 한 번: 놀이에 쓰는 모형을 장면에 모두 넣어 셰이더를 미리 만들고(warm), 그 셰이더로 단추 그림을 찍은 뒤(shoot) 치운다 */
+  let models = null; const warm = () => { models = new THREE.Group(); for (const [a, l] of [['d-', DECO], ['h-', HOMES]]) for (const k of l) { const g = makeThing(k); g.name = a + k; models.add(g); } scene.add(models); house.warm(true); };
+  const shoot = (r) => { const l = [...models.children]; scene.remove(models); house.warm(false); drawThings(r, Object.fromEntries(l.map((g) => [g.name, g])), Object.fromEntries(l.map((g) => [g.name, LOOK[g.name.slice(2)]])), scene); models = null; };
+
+  return { scene, cam, eyes, pets, box, foods, house, decor, build, warm, shoot, fit, visit, down, give, peek, get on() { return on; }, get state() { return state; }, get asked() { return asked; }, get moving() { return moving; }, go: () => leave?.(),
     update(dt, t) {
       now += dt; for (let i = timers.length - 1; i >= 0; i--) { const q = timers[i]; if (!q) continue; q.fn?.(min(1, (now - q.at) / max(1e-3, q.end - q.at))); if (now >= q.end) { timers.splice(i, 1); q.r(); } }
-      for (const p of pets) if (!p.dark) p.step(dt, t, box, pets, asked);
+      for (const p of pets) if (!p.dark) p.step(dt, t, box, pets, asked); house.update(dt, t); decor.update(dt, t);
       for (const f of [...foods]) { f.t += dt; if (f.away && !(f.by && f.by.near)) { f.gone0 ??= f.p.x; if (abs(f.p.x - f.gone0) < 3.4 && abs(f.p.x) < box.w / 2 - 1.8) f.p.x += f.away * 1.2 * dt; } // 먹지 않는 먹이는 물살에 밀려감
         f.want ??= 1; f.s += (f.want - f.s) * min(1, 7 * dt); const held = f.by && (f.by.near || f.want < 1); if (f.by?.floor && f.goal) { P.copy(f.goal).sub(f.p); const d = P.length(), v = min(1.5, d * 1.6); if (d > 0.02) f.p.addScaledVector(P, (v * dt) / d); } else if (!held) { const lo = box.bed(f.p.x, f.p.z) + 0.35; f.p.y = max(lo, f.p.y - (f.by ? 0.12 : 0.55) * dt * min(1, f.t)); if (f.p.y <= lo && !f.by) f.fade = true; } if (f.fade) { f.want = 0; if (f.s < 0.03) { bubbles(f.p, 6, 0.06, 0.2); drop(f); continue; } } f.m.position.copy(f.p); f.m.position.y += 0.04 * sin(t * 1.7 + f.spin); f.m.rotation.set(0.12 * sin(t * 1.1 + f.spin), 0.35 * sin(t * 0.7 + f.spin), 0.14 * sin(t * 1.3 + f.spin)); f.m.scale.setScalar(max(0.001, f.size * f.s)); }
       for (const b of bubs) b.update(dt); if (state === 'ask' && !drag) { lull += dt; if (lull > 11) remind(); } else if (state !== 'ask') remind.n = 0;

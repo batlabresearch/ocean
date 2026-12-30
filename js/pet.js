@@ -21,7 +21,7 @@ export class Pet {
   /** 발밑(바닥 친구), 몸 가운데가 내려올 수 있는 가장 낮은 높이(헤엄치는 친구) */
   low(box) { return box.bed(this.p.x, this.p.z) + (this.floor ? 0 : this.kind === 'seahorse' ? 0.98 * this.S : this.rad * 1.2); }
   /** 다음에 갈 자리. asked: 배고픈 친구와 그 생각 구름 앞은 비워 둔다 */
-  spot(box, out, asked = null) { const back = !!asked, wide = box.w > 12 ? 2.9 : 1.9; for (let i = 0; i < 24; i++) { out.x = rnd(-1, 1) * (box.w / 2 - 1.5); if (this.floor) out.z = rnd(-0.7, 1.7); else { out.z = back ? rnd(-1.1, -0.2) : rnd(-0.9, 1.3); } out.y = this.floor ? box.bed(out.x, out.z) : rnd(box.bed(out.x, out.z) + (asked?.floor ? 3.4 : 1.7), box.top - 1.5); if (out.distanceTo(this.p) > (this.floor ? 1 : 2.6) && !(asked && abs(out.x - asked.T.x - (asked.T.x > 0 ? -0.8 : 0.8)) < wide)) break; } return out; }
+  spot(box, out, asked = null) { if (!asked && this.dens?.length && random() < 0.55) { const h = this.dens[(random() * this.dens.length) | 0]; out.set(cl(h.x + rnd(-0.6, 0.6), -box.w / 2 + 1.5, box.w / 2 - 1.5), 0, min(1.6, h.z + rnd(0.7, 1.1))); out.y = box.bed(out.x, out.z) + (this.floor ? 0 : rnd(1, 1.7)); if (out.distanceTo(this.p) > 0.8) return out; } const back = !!asked, wide = box.w > 12 ? 2.9 : 1.9; for (let i = 0; i < 24; i++) { out.x = rnd(-1, 1) * (box.w / 2 - 1.5); if (this.floor) out.z = rnd(-0.7, 1.7); else { out.z = back ? rnd(-1.1, -0.2) : rnd(-0.9, 1.3); } out.y = this.floor ? box.bed(out.x, out.z) : rnd(box.bed(out.x, out.z) + (asked?.floor ? 3.4 : 1.7), box.top - 1.5); if (out.distanceTo(this.p) > (this.floor ? 1 : 2.6) && !(asked && abs(out.x - asked.T.x - (asked.T.x > 0 ? -0.8 : 0.8)) < wide)) break; } return out; }
   mouth(out) { const m = this.K.mouth, c = cos(this.yaw), s = sin(this.yaw), z = m[2] * this.S; return out.set(this.p.x + s * z, this.p.y + m[1] * this.S, this.p.z + c * z); }
   go(act, T) { this.act = act; if (T) this.T.copy(T); }
 
@@ -50,6 +50,8 @@ export class Pet {
     } else if (seat === 'happy') { // 배부르고 신나서 한 바퀴
       if (this.floor) { this.still(0.2 * sin(t), dt); goal[REST[this.kind][0]] = 1; this.k = 0.5; } else { this.ang = (this.ang ?? 0) + dt * 1.15; this.T.set(this.c.x + cos(this.ang) * 1.6, this.c.y + 0.5 * sin(this.ang * 1.5), this.c.z + sin(this.ang) * 0.9); goal[K.go] = 1; this.steer(this.T, K.v, dt); } joy = 1; if (this.at > 5.5) { this.act = 'rest'; this.at = 0; this.rest = 1.5; this.face = 0.5; }
     }
+    // 바다 집 놀이: 받은 집의 제자리(T)에 머문다
+    if (seat === 'nest') { this.k = 0.5; goal[this.kind === 'clown' ? 'hover' : this.floor ? this.move ?? REST[this.kind][0] : K.go] = 0.7; const wag = this.no > 0 ? sin(this.no * 9) * min(1, this.no) : 0; this.no = max(0, this.no - dt); if (this.floor) { this.still(this.face0 + 0.3 * wag, dt, 2.4); this.p.x = damp(this.p.x, this.T.x, 5, dt); this.p.z = damp(this.p.z, this.T.z, 5, dt); } else this.ease(this.T, this.face0 + 0.36 * wag, dt); }
     if (seat !== 'ride') {
       if (seat !== 'eat') for (const a of all) if (a !== this && !a.dark && a.act !== 'ride') { U.copy(this.p).sub(a.p); if (this.floor && a.floor) U.y = 0; const d = U.length() || 1, R = (this.rad + a.rad) * 0.95; if (d < R) { const k = ((R - d) / d) * min(1, 2.2 * dt) * (seat === 'ask' ? 0.2 : 1); this.p.x += U.x * k; this.p.z += U.z * k * 0.6; if (!this.floor) this.p.y += U.y * k; } }
       const X = box.w / 2 - 0.7 - this.rad * 0.6; this.p.x = cl(this.p.x, -X, X); this.p.z = cl(this.p.z, -1.3, 2); const lo = this.low(box); this.p.y = this.floor ? lo : cl(this.p.y, lo, box.top - (this.kind === 'seahorse' ? 1.15 : 0.6) * this.S);

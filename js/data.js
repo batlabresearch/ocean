@@ -36,4 +36,14 @@ export const TX = {
   feed: ['Welcome to your aquarium!', 'What does your friend eat? Look at the picture.', 'Drag the food into the water!'],
   hungry: 'I am hungry!', eats: { seaweed: 'I eat seaweed.', shrimp: 'I eat tiny shrimp.', clam: 'I eat clams.' }, yum: 'Yum, yum! Thank you!', nofood: 'No, thank you.', full: 'Everyone is full and happy!',
   name: (id) => `{${id}}!`,
+  // 바다 집 설계하기. needs 는 친구가 바라는 것, wrong 은 왜 못마땅한지
+  house: {
+    call: 'Tap the house to build homes in the sea.', hi: 'Let\'s build homes in the sea!', look: 'Every friend likes a different place. Look at the little pictures.',
+    water: 'The water flows this way. A big rock stops the water.', sun: 'The sunlight shines only here.', move: 'You can move the sun!', flip: 'Tap the pump, and the water turns around.',
+    drag: 'Drag a friend to a good home.', carry: 'Now you can move the homes, too! Drag each home to a good place.', stay: 'This home stays here.', check: 'When everyone has a home, tap the big button.',
+    needs: { home: { anemone: 'I live in a sea anemone.', coral: 'My home is the coral.', weed: 'I hold on to seaweed with my tail.', lettuce: 'My home is the green sea lettuce.', cave: 'I live in a rocky cave.' }, calm: 'I like calm water.', flow: 'I like strong water.', sun: 'I like bright sunlight.', anemone: 'My anemone needs sunlight.', dark: 'I like the dark.', far: 'I do not want to live next to the lobster.', pair: 'I want to live next to my partner.', rock: 'A big rock stops the water.' },
+    wrong: { home: 'This is not my home.', calm: 'Oh no, the water is too strong!', flow: 'The water is too calm here.', sun: 'It is too dark here.', dark: 'It is too bright here!', far: 'The lobster is too close!', pair: 'Where is my partner?' },
+    good: 'I love my new home!', empty: 'Someone still needs a home.', change: 'What can we change?', help: 'Look here! Try this place.', done: 'Everyone has a perfect home!', more: 'Here come more friends!',
+    deco: ['Now make your aquarium pretty!', 'Drag the things you like into the water.', 'Drag something out of the water to take it away.', 'Tap the big button when you are done.'], pretty: 'How pretty!', full: 'The aquarium is full. Take something out first.', live: 'Look! Your friends like it, too.',
+  },
 };
