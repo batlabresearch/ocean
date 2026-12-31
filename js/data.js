@@ -1,4 +1,4 @@
-// The ten friends and every sentence the voice says. tools/lines.mjs reads this file to list the recordings.
+// The eleven friends and every sentence the voice says. tools/lines.mjs reads this file to list the recordings.
 // big: lives only in the open sea, and is too big for the bubble.
 export const FRIENDS = [
   { id: 'clown', en: 'Clownfish', ko: '흰동가리', zh: '小丑鱼', facts: ['I have white stripes.', 'I live in a sea anemone.'], clue: 'Can you find a friend with white stripes?' },
@@ -11,6 +11,7 @@ export const FRIENDS = [
   { id: 'dolphin', en: 'Dolphin', ko: '돌고래', zh: '海豚', big: 1, facts: ['I talk with whistles and clicks.', 'I go up to the top to breathe.'] },
   { id: 'turtle', en: 'Sea turtle', ko: '바다거북', zh: '海龟', big: 1, facts: ['I swim with my flippers.', 'Baby turtles hatch on the beach.'] },
   { id: 'whale', en: 'Whale', ko: '고래', zh: '鲸鱼', big: 1, facts: ['I breathe air, just like you.', 'I sing long songs under the water.'] },
+  { id: 'whaleshark', en: 'Whale shark', ko: '고래상어', zh: '鲸鲨', big: 1, facts: ['I am the biggest fish in the sea.', 'I breathe with my gills.'] },
 ];
 export const BY = Object.fromEntries(FRIENDS.map((f) => [f.id, f])), SMALL = FRIENDS.filter((f) => !f.big).map((f) => f.id);
 export const pick = (l) => l[(Math.random() * l.length) | 0];
@@ -47,5 +48,13 @@ export const TX = {
     wrong: { home: 'This is not my home.', calm: 'Oh no, the water is too strong!', flow: 'The water is too calm here.', sun: 'It is too dark here.', dark: 'It is too bright here!', far: 'The lobster is too close!', pair: 'Where is my partner?' },
     good: 'I love my new home!', empty: 'Someone still needs a home.', change: 'What can we change?', help: 'Look here! Try this place.', done: 'Everyone has a perfect home!', more: 'Here come more friends!',
     deco: ['Now make your aquarium pretty!', 'Drag the things you like into the water.', 'Drag something out of the water to take it away.', 'Tap the big button when you are done.'], pretty: 'How pretty!', full: 'The aquarium is full. Take something out first.', live: 'Look! Your friends like it, too.',
+  },
+  // 누가 숨 쉬러 올라갈까? look 은 꼬리 보는 법, air 는 차례 정하는 법
+  breath: {
+    call: 'Tap the whale to see who comes up to breathe.', hi: 'Some sea friends breathe air, just like you.', who: 'Who will go up to breathe?', pick: 'Tap a friend who goes up.',
+    look: { dolphin: 'A dolphin moves its tail up and down.', whale: 'A whale moves its tail up and down.', fish: 'A fish moves its tail from side to side.' }, dark: 'Now you only see shadows. Watch how they move.', check: 'When you have picked them all, tap the big button.',
+    yes: 'I go up to breathe!', too: 'I go up to breathe, too!', stay: 'I stay down here.', gills: 'I breathe with my gills.', tail: 'My tail goes up and down.', side: 'My tail goes from side to side.', flip: 'I swim with my flippers.', big: 'I am very big, but I am a fish.', good: 'You found them all!', retry: 'Let\'s watch once more.',
+    air: ['These friends are holding their breath.', 'The bubbles show how much air is left.', 'Going up one step uses one bubble.', 'When a friend goes up, the others use one bubble, too.', 'Tap the seaweed to open the way.'],
+    first: 'Who has to go first?', next: 'Who goes next?', short: 'Oh no, I do not have enough air!', again: 'Let\'s think again.', help: 'Look here! This friend cannot wait.', fresh: 'Everyone has fresh air!', you: ['Now you breathe, too!', 'Breathe in, and breathe out.'],
   },
 };

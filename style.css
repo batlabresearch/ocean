@@ -74,7 +74,7 @@ svg,img{display:block;width:100%;height:100%}
 :is(.plates,.tag,.card,.nametag) span:empty{display:none!important}:is(.plates,.tag,.card,.nametag,.n3,.nums) [lang=ko]{font-family:Ko,Jua,sans-serif;font-weight:400}:is(.plates,.tag,.card,.nametag,.n3,.nums) [lang^=zh]{font-family:Zh,"ZCOOL KuaiLe",sans-serif}
 /* 바다 집 설계하기와 꾸미기 */
 #hut{position:fixed;right:18px;bottom:16px;z-index:4;width:calc(var(--u)*1.6);filter:drop-shadow(0 6px 5px #3a160680)}#hut:active{translate:0 4px}#hut.call{animation:beat 1s infinite ease-in-out}
-.busy #sea,.busy #hut,.busy #foods,.busy #market{display:none!important}
+.busy #sea,.busy #hut,.busy #spout,.busy #foods,.busy #market{display:none!important}
 #crew{--m:clamp(62px,min(15vmin,10.6vw),118px);position:absolute;left:50%;bottom:max(10px,1.4vh);display:flex;gap:clamp(6px,1.4vmin,14px);transform:translateX(-50%)}#layer:has(#ok) #crew{left:calc(50% - var(--u)*.72)}
 .mate .pic{position:relative;display:block;width:var(--m);height:var(--m)}.mate .pic img{position:absolute;inset:0;pointer-events:none}.mate .pic .at+img{inset:26% 12% 2% 16%;width:72%;height:72%}
 #crew .mate{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:26px;background:var(--paper);box-shadow:0 7px 0 #8d4a22;touch-action:none;transition:background .2s,transform .15s}
@@ -95,17 +95,35 @@ svg,img{display:block;width:100%;height:100%}
 @media(max-width:520px){#crew{--m:46px;gap:4px}#crew .mate{padding:4px;gap:3px;border-radius:18px}#layer:has(#ok) #crew{left:calc(50% - var(--u)*.78)}.needs{grid-auto-flow:row;grid-template-columns:repeat(2,auto);gap:3px}.needs i{width:24px;height:24px;border-radius:8px;padding:2px}#ok{right:10px}#shop{gap:4px}#shop button{border-radius:16px}}
 @media(max-width:520px){#hut{bottom:calc(var(--u)*1.75 + 30px)}.busy #hut{display:none}}
 @media(prefers-reduced-motion:reduce){#hut.call,#ok.call,#sunny.hint svg,#turn.hint{animation:none}}
+/* 누가 숨 쉬러 올라갈까 */
+#spout{position:fixed;right:calc(var(--u)*1.6 + 32px);bottom:16px;z-index:4;width:calc(var(--u)*1.6);filter:drop-shadow(0 6px 5px #3a160680)}#spout:active{translate:0 4px}#spout.call{animation:beat 1s infinite ease-in-out}
+.mark,.trace,.air,.step{position:absolute;left:0;top:0}
+.mark{--w:clamp(50px,8.6vmin,72px);width:var(--w);height:var(--w);margin:calc(var(--w)/-2);padding:calc(var(--w)*.17);border-radius:50%;color:#ffffffd9;background:#06303f59;border:4px dashed #ffffffb0;transition:background .2s,opacity .3s}
+.mark.on{color:var(--ink);background:var(--sun);border:4px solid #fff;box-shadow:0 5px 12px #03283d55}.mark.yes{color:#fff;background:#1fa35c;border:4px solid #fff}.mark.no{color:#fff;background:linear-gradient(135deg,transparent 46%,#fff 46.5% 53.5%,transparent 54%),#f0642f;border:4px solid #fff}.mark.miss{color:var(--ink);background:#fff3c4;border:4px solid var(--sun)}.mark.no,.mark.miss{animation:throb .6s 5 ease-in-out}.mark.off,.mark.away{opacity:0}
+.trace{--w:clamp(38px,6.6vmin,56px);width:var(--w);height:var(--w);margin:calc(var(--w)/-2);padding:calc(var(--w)*.14);border-radius:50%;background:#fff;box-shadow:0 4px 10px #03283d45;animation:in .3s;pointer-events:none}.trace.now{background:#fff3c4;box-shadow:0 0 0 5px var(--sun);animation:throb .6s infinite ease-in-out}
+.air{width:max-content;pointer-events:none}.air .in{display:grid;grid-template-columns:repeat(5,auto);justify-content:center;gap:4px;transform:translate(-50%,-50%);padding:7px 10px;border-radius:24px;background:#06303f8c}
+.air i,.step i{display:block;width:var(--b);height:var(--b);border-radius:50%}.air,.step{--b:clamp(22px,4vmin,36px)}
+.air i,.step.has i{background:radial-gradient(circle at 34% 28%,#fff 0 15%,transparent 26%),radial-gradient(circle at 50% 50%,#d9fbff66 0 45%,#bdf3ff 72%,#fff 92%);box-shadow:0 0 0 2px #ffffffd0}
+.air i{transition:transform .3s,opacity .3s}.air .pop{transform:scale(1.9);opacity:0}.air.full{opacity:0;transition:opacity .3s}.air.spent .in{opacity:.45}
+.step i{margin:calc(var(--b)/-2 - 5px);width:calc(var(--b) + 10px);height:calc(var(--b) + 10px);border:4px dashed #fff;background:#06303f38;transition:opacity .25s,scale .25s}.step.done i{opacity:0;scale:1.6}
+.step.has i{border:0;animation:in .4s var(--d) both}.step.no i{border:4px solid #fff;background:#f0452f;animation:throb .6s infinite ease-in-out}
+@keyframes throb{50%{scale:1.16}}
+#ok.gone{opacity:0;pointer-events:none}
+.lung{position:absolute;left:50%;top:50%;--k:0}.lung i{position:absolute;width:62vmin;height:62vmin;left:-31vmin;top:-31vmin;border-radius:50%;transform:scale(calc(.3 + .7*var(--k)));background:radial-gradient(ellipse 13% 8% at 30% 22%,#ffffffe0,transparent),radial-gradient(circle,#e6fdff33 0 55%,#bdf3ffaa 82%,#fff 97%);box-shadow:0 0 40px #dffaff80}
+@media(orientation:portrait){#spout{right:18px;bottom:calc(var(--u)*1.6 + 32px)}.air .in{gap:3px;padding:6px 8px}}
+@media(max-width:520px){#spout{bottom:calc(var(--u)*3.35 + 44px)}.air,.step{--b:15px}.air .in{gap:2px;padding:4px 6px;grid-template-columns:repeat(4,auto)}.step i{border-width:3px}}
+@media(prefers-reduced-motion:reduce){#spout.call,.trace.now,.mark:is(.no,.miss),.step.no i{animation:none}}
 /* 부모 화면 */
 #gear{position:fixed;right:22px;bottom:18px;width:56px;height:56px;padding:11px;border-radius:50%;background:#ffffffb8;z-index:7;display:none;touch-action:none}body:has(#start.ready:not([hidden])) #gear{display:block}
 #hint{position:fixed;right:22px;bottom:98px;z-index:8;padding:12px 18px;border-radius:18px;background:var(--paper);box-shadow:0 5px 0 var(--edge);font:700 18px/1.35 system-ui,'Malgun Gothic',sans-serif;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}#hint.on{opacity:1;transform:none}
 #gear.gauge{background:var(--sun);transform:scale(1.4)}#gear::before{content:'';position:absolute;inset:-11px;border-radius:50%;background:conic-gradient(var(--sun) var(--fill,0%),#10183099 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(closest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));opacity:0;pointer-events:none}#gear.gauge::before{opacity:1}
 #parent{border:0;padding:0;width:min(720px,94vw);max-height:92vh;border-radius:22px;background:#fff;color:#16323d;font:16px/1.55 system-ui,'Noto Sans KR','Malgun Gothic',sans-serif;touch-action:pan-y;overflow-y:auto}#parent *{touch-action:pan-y;font-family:inherit}#parent::backdrop{background:#062a3f99}
 .sheet{padding:6px 26px 24px}.sheet header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;padding:14px 0;z-index:1}.sheet h2{margin:0;font-size:26px}.sheet h3{margin:0 0 10px;font-size:18px}.sheet section{padding:18px 0;border-top:1px solid #d8e6ea}.sheet p{margin:10px 0 0;color:#476069}
-.sheet button{min-height:44px;padding:0 16px;border-radius:12px;background:#e6f1f4;font-weight:600}.sheet header button{background:var(--ink);color:#fff}.seg{display:flex;flex-wrap:wrap;gap:8px}.sheet .seg [aria-pressed=true]{background:#17719f;color:#fff}.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin-top:10px}.sheet .game .row{margin-top:0;font-weight:600}
+.sheet button{min-height:44px;padding:0 16px;border-radius:12px;background:#e6f1f4;font-weight:600}.sheet header button{background:var(--ink);color:#fff}.seg{display:flex;flex-wrap:wrap;gap:8px}.sheet .seg [aria-pressed=true]{background:#17719f;color:#fff}.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin-top:10px}.sheet .game .row{margin-top:0;font-weight:600}.game+.game{margin-top:18px}
 /* 톱니바퀴는 수족관에서도 보인다: 마켓에서 열면 첫 화면이 없다 */
 .home:not(.busy) #gear{display:block;top:calc(16px + var(--u)*.5 - 28px);bottom:auto;right:calc(var(--u) + 40px)}.home #hint{top:calc(var(--u) + 40px);bottom:auto}body:has(.skip) #gear{visibility:hidden}
 /* 하루 놀이가 끝난 밤 */
-.night #sea,.night #hut,.night #jar,.night #foods,.night #help,.night #met,.night #want,.night #think,.night #tap,.night #pull{display:none!important}.night #gear,.night #market{display:block!important}
+.night #sea,.night #hut,.night #spout,.night #jar,.night #foods,.night #help,.night #met,.night #want,.night #think,.night #tap,.night #pull{display:none!important}.night #gear,.night #market{display:block!important}
 .night:not(.home) #gear{top:calc(16px + var(--u)*.5 - 28px);bottom:auto;right:calc(var(--u) + 40px)}
 .dusk{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;background:radial-gradient(farthest-corner,#060a2299,#030514cc);transition:opacity 24s cubic-bezier(.35,0,.5,1)}.dusk.soon{transition-duration:3s}.dusk.on{opacity:1}
 .zz{position:fixed;z-index:6;pointer-events:none;font-size:44px;color:#d5e2ff;animation:zz 3s forwards ease-out}@keyframes zz{from{opacity:0;transform:scale(.4)}25%{opacity:.9}to{opacity:0;transform:translate(46px,-120px) scale(1.3) rotate(16deg)}}

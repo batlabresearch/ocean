@@ -48,7 +48,7 @@ try {
   const view = { lean(p, d) { if (p) at = { t: p, d }; else if (at && !at.f && !view.eye) at = null; }, eye: null, home() { at = null; view.eye = null; }, close(p, rad, up = 0.3) { at = { t: p.clone().add(new THREE.Vector3(0, rad * up, 0)), d: rad / (K * 0.42) }; view.eye = { p, r: rad * 1.5 }; }, follow(f) { at = { f, d: f.kind === 'dolphin' ? 14 : 10 }; view.eye = { p: f.p, r: f.rad * 1.6 }; } };
   let tank = null; const size = () => { W = innerWidth; H = innerHeight; cam.aspect = W / H; cam.updateProjectionMatrix(); half = cam.aspect < 1 ? 5.4 : 13.6; dist = Math.max(7.2 / K, half / (K * cam.aspect)) + 1.2; r.setPixelRatio(dpr); r.setSize(W, H, false); comp.setPixelRatio(dpr); comp.setSize(W, H); tank?.fit(W, H); }; size(); addEventListener('resize', size);
 
-  tank = makeTank({ kit, reef, source: () => game.small }); const game = makeFishing({ scene, cam, life, crew, guests, view, tank }); game.B.r = 0; tank.fit(W, H);
+  tank = makeTank({ kit, reef, source: () => game.small, big: () => ({ dolphin: crew.find((a) => a.who === 'dolphin').rig, turtle: crew.find((a) => a.who === 'turtle').rig, whale: guests.whale.a.rig }) }); const game = makeFishing({ scene, cam, life, crew, guests, view, tank }); game.B.r = 0; tank.fit(W, H);
   cv.addEventListener('pointerdown', (e) => { if (e.isPrimary) { try { cv.setPointerCapture(e.pointerId); } catch { /* 이미 뗀 손가락 */ } (tank.on ? tank : game).down(e); } }); cv.addEventListener('pointermove', (e) => e.isPrimary && !tank.on && game.move(e)); for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, (e) => e.isPrimary && game.up(e));
   for (const k of ['contextmenu', 'gesturestart']) document.addEventListener(k, (e) => e.preventDefault());
 
